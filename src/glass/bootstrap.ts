@@ -1246,8 +1246,6 @@ export async function initGlassesRenderer(): Promise<void> {
         if (press.phase === 'start' && Date.now() - lastTapAt > MENU_GESTURE_MS) toggleHighlightedFavorite(store.getState());
         return;
       }
-      const et = event?.textEvent?.eventType ?? event?.listEvent?.eventType ?? event?.sysEvent?.eventType;
-      if (et === undefined || et === 0) lastTapAt = Date.now();
       if (glassAlertToastActive) {
         const action = mapEvenHubEvent(event, store.getState());
         if (action?.type === 'SELECT_HIGHLIGHTED') dismissGlassAlertToast();
@@ -1259,6 +1257,8 @@ export async function initGlassesRenderer(): Promise<void> {
         void hub?.rawBridge?.shutDownPageContainer?.(1);
         return;
       }
+      // Only a real tap opens the menu-gesture window (system events don't).
+      if (action?.type === 'SELECT_HIGHLIGHTED') lastTapAt = Date.now();
       if (action) store.dispatch(action);
     });
 
