@@ -7,7 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { defineWidget } from 'even-toolkit/widget';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = process.env.WIDGET_BASE_URL ?? 'https://g2hub.f3tch.net/hub/market';
+// WIDGET_BASE_URL may be a bare host (https://g2hub-staging.f3tch.net), which
+// gets /hub/market appended, or a full base path.
+function resolveBase(value) {
+  const url = new URL(value || 'https://g2hub.f3tch.net');
+  const path = url.pathname.replace(/\/+$/, '');
+  return `${url.origin}${path || '/hub/market'}`;
+}
+const BASE = resolveBase(process.env.WIDGET_BASE_URL);
 
 const text = (containerID, containerName, xPosition, yPosition, width, height, content) =>
   ({ containerID, containerName, xPosition, yPosition, width, height, content });
