@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { defineWidget } from 'even-toolkit/widget';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BASE = process.env.WIDGET_BASE_URL ?? 'https://even-market.vercel.app';
+const BASE = process.env.WIDGET_BASE_URL ?? 'https://g2hub.f3tch.net/hub/market';
 
 const text = (containerID, containerName, xPosition, yPosition, width, height, content) =>
   ({ containerID, containerName, xPosition, yPosition, width, height, content });
@@ -55,10 +55,10 @@ const widget = defineWidget({
     interval: { seconds: 300 },
     data: {
       interval: 300,
-      endpoint: `${BASE}/api/widget`,
+      endpoint: `${BASE}/widget`,
       request: {
         method: 'GET',
-        url: `${BASE}/api/widget`,
+        url: `${BASE}/widget`,
         query: {
           symbols: { from: 'config.symbols' },
           positions: { from: 'config.positions' },
@@ -85,7 +85,7 @@ const widget = defineWidget({
       status: { from: 'data.status' },
       statusShort: { from: 'data.statusShort' },
     },
-    notify: { interval: 120, endpoint: `${BASE}/api/notify` },
+    notify: { interval: 120, endpoint: `${BASE}/notify` },
   },
   fixture: sample,
 });

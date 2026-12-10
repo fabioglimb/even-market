@@ -31,10 +31,10 @@
   },
   "data": {
     "interval": 300,
-    "endpoint": "https://even-market.vercel.app/api/widget",
+    "endpoint": "https://g2hub.f3tch.net/hub/market/widget",
     "request": {
       "method": "GET",
-      "url": "https://even-market.vercel.app/api/widget",
+      "url": "https://g2hub.f3tch.net/hub/market/widget",
       "query": {
         "symbols": {
           "from": "config.symbols"
@@ -92,6 +92,6 @@
   },
   "notify": {
     "interval": 120,
-    "endpoint": "https://even-market.vercel.app/api/notify"
+    "endpoint": "https://g2hub.f3tch.net/hub/market/notify"
   }
 }
