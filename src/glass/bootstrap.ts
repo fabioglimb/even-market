@@ -1,4 +1,5 @@
 import { EvenHubBridge } from 'even-toolkit/bridge';
+import type { StackBlock } from 'even-toolkit/types';
 import type { PageMode } from 'even-toolkit/types';
 import { glassHeader, renderTextPageLines } from 'even-toolkit/types';
 import { notifyTextUpdate } from 'even-toolkit/gestures';
@@ -12,7 +13,8 @@ import type { DisplayData } from 'even-toolkit/types';
 import { createStore } from '../state/store';
 import type { AppState, GraphicEntry, ChartResolution, PriceAlert } from '../state/types';
 import { makeGraphicId } from '../state/types';
-import { getDisplayData } from '../state/selectors';
+import { getDisplayData, sortedWatchlist } from '../state/selectors';
+import { getMenuItemClick, getLongPress, type GlassMenuItem } from 'even-toolkit/menu';
 import { getLatestTriggeredAlert, getUnreadTriggeredAlertCount, isUnreadTriggeredAlert, sortAlertsForDisplay } from '../state/alert-utils';
 import { filterNewsItems } from '../state/news-utils';
 import { mapEvenHubEvent } from '../input/action-map';
@@ -58,7 +60,7 @@ function renderDisplayData(data: DisplayData): string {
 
 function getDesiredLayout(state: AppState): PageLayout {
   if (state.screen === 'splash') return 'splash';
-  if (state.screen === 'home') return 'main' as PageLayout;
+  if (state.screen === 'home') return 'stack' as PageLayout;
   if (state.screen === 'stock-detail' || state.screen === 'portfolio-chart') return 'chart';
   if (state.screen === 'watchlist' || state.screen === 'overview') return 'columns';
   if (state.screen === 'portfolio') return 'split' as PageLayout;
@@ -92,7 +94,7 @@ async function ensureLayout(state: AppState): Promise<void> {
   if (desired === 'splash') return;
 
   if (state.screen === 'home') {
-    await hub.switchToMainLayout(buildHomeText(state));
+    await hub.showStackPage(buildHomeBlocks(state));
   } else if (desired === 'chart') {
     const chartText = state.screen === 'portfolio-chart' ? buildPortfolioChartText(state) : buildChartTopText(state);
     await hub.switchToChartLayout(chartText);
@@ -131,7 +133,7 @@ async function flushText(state: AppState): Promise<void> {
 
     let updatePromise: Promise<void>;
     if (state.screen === 'home') {
-      updatePromise = hub.updateMainText(buildHomeText(state));
+      updatePromise = hub.updateStackPage(buildHomeBlocks(state));
     } else if (hub.currentLayout === 'chart') {
       const chartText = state.screen === 'portfolio-chart' ? buildPortfolioChartText(state) : buildChartTopText(state);
       updatePromise = hub.updateChartText(chartText);
@@ -750,6 +752,23 @@ function buildTodayLines(state: AppState): string[] {
   return lines;
 }
 
+/**
+ * Home as stacked blocks so each part has its own text brightness
+ * (SDK 0.0.14+; older Even apps show everything at full brightness):
+ * clock/session dimmed, portfolio and movers bright, data source dimmed,
+ * menu bright.
+ */
+function buildHomeBlocks(state: AppState): StackBlock[] {
+  const [today = '', portfolio = '', movers = '', source = ''] = buildTodayLines(state);
+  const [separator = '', ...menu] = buildHomeText(state).split('\n').slice(4);
+  return [
+    { text: today, height: 31, brightness: 2 },
+    { text: `${portfolio}\n${movers}`, height: 58, brightness: 4 },
+    { text: `${source}\n${separator}`, height: 58, brightness: 1 },
+    { text: menu.join('\n'), brightness: 4 },
+  ];
+}
+
 function buildHomeText(state: AppState): string {
   const lang = state.settings.language;
   const hi = state.highlightedIndex;
@@ -783,7 +802,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
   const hi = state.highlightedIndex;
   const favSet = new Set(state.favoriteSymbols);
-  const sortedGraphics = [...state.settings.graphics].sort((a, b) => (favSet.has(a.symbol) ? 0 : 1) - (favSet.has(b.symbol) ? 0 : 1));
+  const sortedGraphics = sortedWatchlist(state);
   const totalItems = sortedGraphics.length;
 
   const MAX_VISIBLE = 7;
@@ -811,7 +830,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   priceLines.push(t('watchlist.price', lang));
   priceLines.push(''); // up arrow row
   for (let i = winStart; i < winEnd; i++) {
-    const g = state.settings.graphics[i]!;
+    const g = sortedGraphics[i]!;
     const q = state.quotes[g.symbol];
     priceLines.push(q ? formatPrice(q.price) : '---.--');
   }
@@ -823,7 +842,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   pctLines.push(t('watchlist.change', lang));
   pctLines.push(''); // up arrow row
   for (let i = winStart; i < winEnd; i++) {
-    const g = state.settings.graphics[i]!;
+    const g = sortedGraphics[i]!;
     const q = state.quotes[g.symbol];
     pctLines.push(q ? formatPercent(q.changePercent) : '--.--');
   }
@@ -1158,6 +1177,45 @@ export function getStore(): ReturnType<typeof createStore> {
   return store;
 }
 
+// ── Contextual menu (tap + long press, SDK 0.0.14+) and long press ──
+
+const MENU_REFRESH = 1;
+const MENU_PORTFOLIO = 2;
+const MENU_ALERTS = 3;
+const MENU_STAR = 4;
+const MENU_WATCHLIST = 5;
+
+/** Same items while on a screen, so moving the highlight never rebuilds the page. */
+function menuFor(state: AppState): GlassMenuItem[] {
+  const items: GlassMenuItem[] = [{ id: MENU_REFRESH, label: 'Refresh now' }];
+  if (state.screen === 'watchlist') items.push({ id: MENU_STAR, label: 'Star / unstar' });
+  if (state.screen !== 'watchlist') items.push({ id: MENU_WATCHLIST, label: 'Watchlist' });
+  if (state.screen !== 'portfolio') items.push({ id: MENU_PORTFOLIO, label: 'Portfolio' });
+  if (state.screen !== 'alerts') items.push({ id: MENU_ALERTS, label: 'Alerts' });
+  return items;
+}
+
+function toggleHighlightedFavorite(state: AppState): void {
+  if (state.screen !== 'watchlist') return;
+  const graphic = sortedWatchlist(state)[state.highlightedIndex];
+  if (graphic) store.dispatch({ type: 'TOGGLE_FAVORITE', symbol: graphic.symbol });
+}
+
+function handleMenuItem(id: number): void {
+  const state = store.getState();
+  switch (id) {
+    case MENU_REFRESH: void poller.pollQuotes(); break;
+    case MENU_STAR: toggleHighlightedFavorite(state); break;
+    case MENU_WATCHLIST: store.dispatch({ type: 'NAVIGATE', screen: 'watchlist' }); break;
+    case MENU_PORTFOLIO: store.dispatch({ type: 'NAVIGATE', screen: 'portfolio' }); break;
+    case MENU_ALERTS: store.dispatch({ type: 'NAVIGATE', screen: 'alerts' }); break;
+  }
+}
+
+/** The menu gesture is tap then long press: ignore a long press right after a tap. */
+let lastTapAt = 0;
+const MENU_GESTURE_MS = 700;
+
 export function getPoller(): Poller {
   return poller;
 }
@@ -1172,9 +1230,24 @@ export async function initGlassesRenderer(): Promise<void> {
     hub = sdkHub;
     store.dispatch({ type: 'CONNECTION_STATUS', status: 'connected' });
 
-    await hub.showMainPage(buildHomeText(store.getState()));
+    await hub.setMenu(menuFor(store.getState()));
+    await hub.showStackPage(buildHomeBlocks(store.getState()));
 
     hub.onEvent((event) => {
+      const menuId = getMenuItemClick(event);
+      if (menuId != null) {
+        handleMenuItem(menuId);
+        return;
+      }
+      const press = getLongPress(event);
+      if (press) {
+        // Long press on the watchlist stars/unstars the highlighted symbol
+        // (also in the menu as "Star / unstar").
+        if (press.phase === 'start' && Date.now() - lastTapAt > MENU_GESTURE_MS) toggleHighlightedFavorite(store.getState());
+        return;
+      }
+      const et = event?.textEvent?.eventType ?? event?.listEvent?.eventType ?? event?.sysEvent?.eventType;
+      if (et === undefined || et === 0) lastTapAt = Date.now();
       if (glassAlertToastActive) {
         const action = mapEvenHubEvent(event, store.getState());
         if (action?.type === 'SELECT_HIGHLIGHTED') dismissGlassAlertToast();
@@ -1195,6 +1268,7 @@ export async function initGlassesRenderer(): Promise<void> {
   }).catch(() => { });
 
   store.subscribe((state, prev) => {
+    if (hub && state.screen !== prev.screen) void hub.setMenu(menuFor(state));
     if (shouldUpdateDisplay(state, prev)) {
       flushDisplay(state);
     }

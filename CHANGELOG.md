@@ -12,6 +12,9 @@ No breaking changes. Requires `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
 - **Dashboard card** (Even Realities app 2.5+). Add ER Market to the glasses Dashboard to see the portfolio change today, the biggest movers and the market session without opening the app. Expanded view lists up to six symbols with price and change. Refreshes every 5 minutes.
 - **Price alerts as notifications** (Even Realities app 2.5+). With notifications on, your price alerts reach the glasses even when ER Market is closed. Each alert fires once until you change or recreate it.
 - **Data source and delay are always visible.** Glasses Today screen and the phone watchlist show the source (Yahoo Finance, CoinGecko), that prices can be delayed up to 15 minutes, and the time of the last update.
+- **Text brightness on the Today screen** (SDK 0.0.14+): portfolio, movers and menu at full brightness; clock, market session, data source and separator dimmed. Older Even apps show everything at full brightness.
+- **Contextual menu on the glasses** (tap then long press): Refresh now, Watchlist, Portfolio, Alerts on every screen, plus Star / unstar on the watchlist.
+- **Long press on the watchlist** stars or unstars the highlighted symbol; starred symbols move to the top and the highlight follows them.
 - Settings: a "Dashboard & Alerts" section explains the Dashboard card, notifications and data sources.
 
 ### Changed
@@ -19,11 +22,18 @@ No breaking changes. Requires `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
 - The glasses menu shows four entries at a time below the Today summary; scroll for the rest.
 - `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
 
+### Fixed
+
+- Glasses watchlist with starred symbols: prices, changes and the opened chart now match the symbol on the same row (they used the unsorted order).
+- Portfolio value on the glasses uses thousands separators, like the Dashboard card.
+
 ### Backend
 
-- `api/widget` (Vercel Function): Dashboard card data. Reads watchlist, positions, alerts and time zone from the plugin's local storage keys `erm.widget.*`, which the app keeps in sync.
-- `api/notify` (Vercel Function): Even Hub notification polling for price alerts. Uses Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set, otherwise an in-memory store that only survives while the function stays warm; in production without Redis it answers "no notification" instead of risking duplicates.
-- Quotes are cached 90 s per symbol in the same store, so many users share one upstream request; when Yahoo/CoinGecko fail the card says the data is unavailable.
+- Served by the shared Cloudflare Worker at `g2hub.f3tch.net/hub/market/{widget,notify}`; `WIDGET_BASE_URL` overrides the host.
+
+- `api/widget` (Web `fetch` handler): Dashboard card data. Reads watchlist, positions, alerts and time zone from the plugin's local storage keys `erm.widget.*`, which the app keeps in sync.
+- `api/notify` (Web `fetch` handler): Even Hub notification polling for price alerts. State goes through a pluggable store (`setKvBackend()`): D1 plus the Cache API on the shared Cloudflare Worker, Upstash Redis or memory elsewhere. Rules, fired alerts and the queue are written only when they change. Without a persistent store, notifications stay silent instead of duplicating.
+- Quotes are cached 90 s per symbol in a shared cache, so many users share one upstream request; when Yahoo/CoinGecko fail the card says the data is unavailable.
 - Settings explains what the card sends to the server (symbols, position sizes, alert rules, time zone; no account data).
 - `npm run widget` regenerates `public/widget/` from `scripts/build-widget.mjs` and validates it with `defineWidget()`.
 
