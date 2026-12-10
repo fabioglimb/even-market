@@ -9,7 +9,7 @@ import {
   RECIPIENT_HEADER, clock, getQuotes, json, money, parseAlerts, parsePositions, parseSymbols,
   price, signedPct, usSession, type Asset,
 } from './_lib/market.js';
-import { kvSet } from './_lib/kv.js';
+import { kvSetIfChanged } from './_lib/kv.js';
 
 const RULES_TTL = 14 * 24 * 60 * 60;
 
@@ -32,7 +32,7 @@ async function handleGet(request: Request): Promise<Response> {
 
   const recipient = request.headers.get(RECIPIENT_HEADER);
   if (recipient) {
-    await kvSet(`erm:rules:${recipient}`, { alerts: q.get('alerts') ?? '', tz }, RULES_TTL).catch(() => {});
+    await kvSetIfChanged(`erm:rules:${recipient}`, { alerts: q.get('alerts') ?? '', tz }, RULES_TTL).catch(() => {});
   }
 
   const assets: Asset[] = [...symbols];

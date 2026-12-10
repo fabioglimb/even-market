@@ -9,7 +9,7 @@
  */
 import { createNotificationQueue, type NotificationStore, type StoredNotification } from 'even-toolkit/widget/notify';
 import { RECIPIENT_HEADER, getQuotes, json, parseAlerts, price, signedPct, clock } from './_lib/market.js';
-import { kvGet, kvIsPersistent, kvSet } from './_lib/kv.js';
+import { isVercelProduction, kvGet, kvIsPersistent, kvSet, kvSetIfChanged } from './_lib/kv.js';
 
 const QUEUE_TTL = 24 * 60 * 60;
 
@@ -25,7 +25,8 @@ const store: NotificationStore = {
   },
   async remove(r, ids) {
     const q = (await kvGet<StoredNotification[]>(`erm:queue:${r}`)) ?? [];
-    await kvSet(`erm:queue:${r}`, q.filter((n) => !ids.includes(n.id)), QUEUE_TTL);
+    const next = q.filter((n) => !ids.includes(n.id));
+    if (next.length !== q.length) await kvSet(`erm:queue:${r}`, next, QUEUE_TTL);
   },
 };
 
@@ -57,13 +58,13 @@ async function checkRules(recipient: string): Promise<void> {
       });
     }
   }
-  await kvSet(firedKey, [...fired], 14 * 24 * 60 * 60);
+  await kvSetIfChanged(firedKey, [...fired], 14 * 24 * 60 * 60);
 }
 
 async function handlePost(request: Request): Promise<Response> {
   // Without a persistent store, queue and "already fired" state would be lost
   // between instances: duplicates or lost alerts. Stay silent in production.
-  if (!kvIsPersistent && process.env.VERCEL_ENV === 'production') {
+  if (!kvIsPersistent() && isVercelProduction()) {
     return json({ notification: { available: false } });
   }
 

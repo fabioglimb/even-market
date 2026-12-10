@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from './kv.js';
+import { cacheGet, cacheSet } from './kv.js';
 
 /**
  * Shared server code for the ER Market Dashboard widget and notifications.
@@ -171,7 +171,7 @@ export async function getQuotes(assets: Asset[]): Promise<Record<string, Quote>>
   const out: Record<string, Quote> = {};
   const missing: Asset[] = [];
   await Promise.all(assets.map(async (a) => {
-    const cached = await kvGet<Quote>(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`).catch(() => null);
+    const cached = await cacheGet<Quote>(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`).catch(() => null);
     if (cached) out[a.symbol] = { ...cached, symbol: a.symbol };
     else missing.push(a);
   }));
@@ -189,7 +189,7 @@ export async function getQuotes(assets: Asset[]): Promise<Record<string, Quote>>
     const q = fresh[a.symbol];
     if (!q) return;
     out[a.symbol] = q;
-    await kvSet(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`, q, QUOTE_CACHE_SECONDS).catch(() => {});
+    await cacheSet(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`, q, QUOTE_CACHE_SECONDS).catch(() => {});
   }));
   return out;
 }
