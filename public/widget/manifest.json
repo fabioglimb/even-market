@@ -1,0 +1,97 @@
+{
+  "layout": "layout.json",
+  "config": {
+    "symbols": {
+      "type": "string",
+      "source": {
+        "localStorage": "erm.widget.symbols"
+      }
+    },
+    "positions": {
+      "type": "string",
+      "source": {
+        "localStorage": "erm.widget.positions"
+      }
+    },
+    "alerts": {
+      "type": "string",
+      "source": {
+        "localStorage": "erm.widget.alerts"
+      }
+    },
+    "tz": {
+      "type": "string",
+      "source": {
+        "localStorage": "erm.widget.tz"
+      }
+    }
+  },
+  "interval": {
+    "seconds": 300
+  },
+  "data": {
+    "interval": 300,
+    "endpoint": "https://even-market.vercel.app/api/widget",
+    "request": {
+      "method": "GET",
+      "url": "https://even-market.vercel.app/api/widget",
+      "query": {
+        "symbols": {
+          "from": "config.symbols"
+        },
+        "positions": {
+          "from": "config.positions"
+        },
+        "alerts": {
+          "from": "config.alerts"
+        },
+        "tz": {
+          "from": "config.tz"
+        }
+      }
+    },
+    "responseMap": {
+      "title": "$.title",
+      "summary": "$.summary",
+      "rows": "$.rows",
+      "status": "$.status",
+      "statusShort": "$.statusShort"
+    }
+  },
+  "defaultData": {
+    "config": {
+      "symbols": "NVDA,AAPL,MSFT,TSLA,BTC@bitcoin",
+      "positions": "",
+      "alerts": "",
+      "tz": "Europe/Rome"
+    },
+    "response": {
+      "title": "ER MARKET   +0.8% today",
+      "summary": "Portfolio $48,210.00\n+$1,240.00 today\nNVDA +2.1%   TSLA -1.8%",
+      "rows": "NVDA        142.10   +2.1%\nAAPL        231.40   -0.4%\nMSFT        448.90   +0.6%\nTSLA        352.10   -1.8%\nBTC         98,420   +1.2%",
+      "status": "US open, closes in 1h28\nYahoo + CoinGecko, up to 15 min delay\nupdated 14:32",
+      "statusShort": "US open, closes in 1h28\nYahoo + CoinGecko, up to 15 min delay"
+    }
+  },
+  "bindings": {
+    "title": {
+      "from": "data.title"
+    },
+    "summary": {
+      "from": "data.summary"
+    },
+    "rows": {
+      "from": "data.rows"
+    },
+    "status": {
+      "from": "data.status"
+    },
+    "statusShort": {
+      "from": "data.statusShort"
+    }
+  },
+  "notify": {
+    "interval": 120,
+    "endpoint": "https://even-market.vercel.app/api/notify"
+  }
+}

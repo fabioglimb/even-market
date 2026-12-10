@@ -1,0 +1,77 @@
+{
+  "card": {
+    "containerTotalNum": 3,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "title",
+        "xPosition": 0,
+        "yPosition": 0,
+        "width": 352,
+        "height": 28,
+        "content": "ER MARKET"
+      },
+      {
+        "containerID": 2,
+        "containerName": "summary",
+        "xPosition": 0,
+        "yPosition": 40,
+        "width": 352,
+        "height": 112,
+        "content": "Loading..."
+      },
+      {
+        "containerID": 3,
+        "containerName": "status",
+        "xPosition": 0,
+        "yPosition": 196,
+        "width": 352,
+        "height": 84,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  },
+  "expanded": {
+    "containerTotalNum": 4,
+    "textObject": [
+      {
+        "containerID": 1,
+        "containerName": "title",
+        "xPosition": 0,
+        "yPosition": 0,
+        "width": 576,
+        "height": 28,
+        "content": "ER MARKET"
+      },
+      {
+        "containerID": 2,
+        "containerName": "rows",
+        "xPosition": 0,
+        "yPosition": 40,
+        "width": 330,
+        "height": 168,
+        "content": "Loading..."
+      },
+      {
+        "containerID": 3,
+        "containerName": "summary",
+        "xPosition": 344,
+        "yPosition": 40,
+        "width": 232,
+        "height": 168,
+        "content": ""
+      },
+      {
+        "containerID": 4,
+        "containerName": "statusShort",
+        "xPosition": 0,
+        "yPosition": 224,
+        "width": 576,
+        "height": 56,
+        "content": ""
+      }
+    ],
+    "imageObject": []
+  }
+}

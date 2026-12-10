@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0
+
+Released: unreleased (Even Hub "Daily Utility" challenge update, Finance track)
+
+No breaking changes. Requires `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
+
+### Added
+
+- **Today on the glasses.** The first screen now says how the day is going before the menu: US market open or closed with a countdown, your portfolio value and change since yesterday's close, the best and worst mover you follow, alerts that fired, and when the prices were last updated.
+- **Dashboard card** (Even Realities app 2.5+). Add ER Market to the glasses Dashboard to see the portfolio change today, the biggest movers and the market session without opening the app. Expanded view lists up to six symbols with price and change. Refreshes every 5 minutes.
+- **Price alerts as notifications** (Even Realities app 2.5+). With notifications on, your price alerts reach the glasses even when ER Market is closed. Each alert fires once until you change or recreate it.
+- **Data source and delay are always visible.** Glasses Today screen and the phone watchlist show the source (Yahoo Finance, CoinGecko), that prices can be delayed up to 15 minutes, and the time of the last update.
+- Settings: a "Dashboard & Alerts" section explains the Dashboard card, notifications and data sources.
+
+### Changed
+
+- The glasses menu shows four entries at a time below the Today summary; scroll for the rest.
+- `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
+
+### Backend
+
+- `api/widget` (Vercel Function): Dashboard card data. Reads watchlist, positions, alerts and time zone from the plugin's local storage keys `erm.widget.*`, which the app keeps in sync.
+- `api/notify` (Vercel Function): Even Hub notification polling for price alerts. Uses Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set, otherwise an in-memory store that only survives while the function stays warm.
+- `npm run widget` regenerates `public/widget/` from `scripts/build-widget.mjs` and validates it with `defineWidget()`.
+
 ## 0.1.7
 
 Released: 2026-04-03

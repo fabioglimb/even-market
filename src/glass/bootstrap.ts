@@ -19,12 +19,14 @@ import { mapEvenHubEvent } from '../input/action-map';
 import { renderPortfolioLineChart } from './line-renderer';
 import { renderToCanvasDirect } from './canvas-renderer';
 import { fetchPortfolioHistory } from '../data/portfolio-history';
-import { formatPrice, formatPercent, formatVolume, formatResolutionShort, formatCandleTime } from '../utils/format';
+import { getUsMarketSession, formatDuration, getPortfolioDayPnl, getMovers, getLastQuoteTime, getDataSourceLabel, formatClock, formatSignedMoney, formatSignedPercent } from '../state/today';
+import { displaySymbol, formatPrice, formatPercent, formatVolume, formatResolutionShort, formatCandleTime } from '../utils/format';
 import { t, MARKET_LANGUAGES, getLanguageName } from '../utils/i18n';
 import type { MarketLanguage } from '../utils/i18n';
 import { Poller } from '../data/poller';
 import { fetchNewsArticleContent } from '../data/news';
 import { storageSet, storageGet } from '../data/bridge-storage';
+import { syncWidgetConfig } from '../data/widget-sync';
 
 type PageLayout = PageMode;
 
@@ -715,9 +717,39 @@ function buildWatchlistText(state: AppState, time: string): string {
   return lines.join('\n');
 }
 
-const MARKET_HEADER = [
-  '◆  E R   M A R K E T  ◆',
-];
+function buildTodayLines(state: AppState): string[] {
+  const now = new Date();
+  const time = formatClock(now.getTime());
+  const session = getUsMarketSession(now);
+  const sessionText = session.open
+    ? `US open · closes in ${formatDuration(session.minutes)}`
+    : `US closed · opens in ${formatDuration(session.minutes)}`;
+  const lines: string[] = [`TODAY  ${time}   ${sessionText}`];
+  lines.push('\u2500'.repeat(28));
+
+  if (state.portfolio.length > 0) {
+    const pnl = getPortfolioDayPnl(state.portfolio, state.quotes);
+    lines.push(pnl.counted > 0
+      ? truncate(`Portfolio $${formatPrice(pnl.value)}   ${formatSignedMoney(pnl.change)}  ${formatSignedPercent(pnl.percent)} today`, 54)
+      : 'Portfolio  loading quotes...');
+  } else {
+    lines.push('Portfolio  add positions from the phone');
+  }
+
+  const { best, worst } = getMovers(state);
+  const unread = getUnreadTriggeredAlertCount(state.alerts);
+  const active = state.alerts.filter((a) => !a.triggered).length;
+  const parts: string[] = [];
+  if (best) parts.push(`\u25B2 ${displaySymbol(best.symbol)} ${formatSignedPercent(best.changePercent)}`);
+  if (worst) parts.push(`\u25BC ${displaySymbol(worst.symbol)} ${formatSignedPercent(worst.changePercent)}`);
+  if (unread > 0) parts.push(`\u2605 ${unread} alert hit`);
+  else if (active > 0) parts.push(`${active} alerts set`);
+  lines.push(truncate(parts.join('   ') || 'Waiting for quotes...', 54));
+
+  const updated = getLastQuoteTime(state.quotes);
+  lines.push(truncate(`${getDataSourceLabel(state).replace(' Finance', '')} · up to 15 min delay · ${updated ? `updated ${formatClock(updated)}` : 'loading'}`, 54));
+  return lines;
+}
 
 function buildHomeText(state: AppState): string {
   const lang = state.settings.language;
@@ -732,23 +764,18 @@ function buildHomeText(state: AppState): string {
     t('home.settings', lang),
   ];
 
-  const artLines = MARKET_HEADER.map((row) => ({
-    text: row,
-    style: 'normal' as const,
-    inverted: false,
-  }));
-  const sep = { text: '', style: 'separator' as const, inverted: false };
-
   const menuLines = buildScrollableList({
     items,
     highlightedIndex: hi,
-    maxVisible: 6,
+    maxVisible: 4,
     formatter: (label) => truncate(label, 54),
   });
 
-  return renderDisplayData({
-    lines: [...artLines, sep, ...menuLines],
-  });
+  return [
+    ...buildTodayLines(state),
+    `  ${'\u2500'.repeat(27)}`,
+    renderDisplayData({ lines: menuLines }),
+  ].join('\n');
 }
 
 /** Build 3 column strings for the watchlist (symbol, price, percent). */
@@ -1030,6 +1057,15 @@ function handleSideEffects(state: AppState, prev: AppState): void {
     storageSet('even-market-settings', state.settings);
   }
 
+  if (
+    state.settings !== prev.settings
+    || state.portfolio !== prev.portfolio
+    || state.alerts !== prev.alerts
+    || state.favoriteSymbols !== prev.favoriteSymbols
+  ) {
+    syncWidgetConfig(state);
+  }
+
   if (state.portfolio !== prev.portfolio) {
     storageSet('even-market:portfolio', state.portfolio);
   }
@@ -1166,6 +1202,7 @@ export async function initGlassesRenderer(): Promise<void> {
     handleSideEffects(state, prev);
   });
 
+  syncWidgetConfig(store.getState());
   poller.start();
   activateKeepAlive();
 }
