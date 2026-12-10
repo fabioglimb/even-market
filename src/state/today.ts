@@ -1,5 +1,4 @@
 import type { AppState, PortfolioHolding, PriceAlert, StockQuote } from './types';
-import { formatPrice } from '../utils/format';
 
 /** US equity session (NYSE/Nasdaq regular hours). Holidays are not modelled. */
 export interface MarketSession {
@@ -143,9 +142,15 @@ export function formatClock(ms: number): string {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+/** $48,210.00 style, same as the Dashboard card. */
+export function formatMoney(value: number): string {
+  if (!Number.isFinite(value)) return '$--';
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 export function formatSignedMoney(value: number): string {
   const sign = value >= 0 ? '+' : '-';
-  return `${sign}$${formatPrice(Math.abs(value))}`;
+  return `${sign}${formatMoney(Math.abs(value))}`;
 }
 
 export function formatSignedPercent(value: number): string {

@@ -19,7 +19,7 @@ import { mapEvenHubEvent } from '../input/action-map';
 import { renderPortfolioLineChart } from './line-renderer';
 import { renderToCanvasDirect } from './canvas-renderer';
 import { fetchPortfolioHistory } from '../data/portfolio-history';
-import { getUsMarketSession, formatDuration, getPortfolioDayPnl, getMovers, getLastQuoteTime, getDataSourceLabel, formatClock, formatSignedMoney, formatSignedPercent } from '../state/today';
+import { getUsMarketSession, formatDuration, getPortfolioDayPnl, getMovers, getLastQuoteTime, getDataSourceLabel, formatClock, formatSignedMoney, formatSignedPercent, formatMoney } from '../state/today';
 import { displaySymbol, formatPrice, formatPercent, formatVolume, formatResolutionShort, formatCandleTime } from '../utils/format';
 import { t, MARKET_LANGUAGES, getLanguageName } from '../utils/i18n';
 import type { MarketLanguage } from '../utils/i18n';
@@ -725,12 +725,11 @@ function buildTodayLines(state: AppState): string[] {
     ? `US open · closes in ${formatDuration(session.minutes)}`
     : `US closed · opens in ${formatDuration(session.minutes)}`;
   const lines: string[] = [`TODAY  ${time}   ${sessionText}`];
-  lines.push('\u2500'.repeat(28));
 
   if (state.portfolio.length > 0) {
     const pnl = getPortfolioDayPnl(state.portfolio, state.quotes);
     lines.push(pnl.counted > 0
-      ? truncate(`Portfolio $${formatPrice(pnl.value)}   ${formatSignedMoney(pnl.change)}  ${formatSignedPercent(pnl.percent)} today`, 54)
+      ? truncate(`Portfolio ${formatMoney(pnl.value)}   ${formatSignedMoney(pnl.change)}  ${formatSignedPercent(pnl.percent)} today`, 54)
       : 'Portfolio  loading quotes...');
   } else {
     lines.push('Portfolio  add positions from the phone');
@@ -767,7 +766,7 @@ function buildHomeText(state: AppState): string {
   const menuLines = buildScrollableList({
     items,
     highlightedIndex: hi,
-    maxVisible: 4,
+    maxVisible: 5,
     formatter: (label) => truncate(label, 54),
   });
 
