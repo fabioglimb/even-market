@@ -22,7 +22,9 @@ No breaking changes. Requires `even-toolkit` 1.8.0 and Even Hub SDK 0.0.16.
 ### Backend
 
 - `api/widget` (Vercel Function): Dashboard card data. Reads watchlist, positions, alerts and time zone from the plugin's local storage keys `erm.widget.*`, which the app keeps in sync.
-- `api/notify` (Vercel Function): Even Hub notification polling for price alerts. Uses Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set, otherwise an in-memory store that only survives while the function stays warm.
+- `api/notify` (Vercel Function): Even Hub notification polling for price alerts. Uses Upstash Redis when `KV_REST_API_URL`/`KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`/`_TOKEN`) are set, otherwise an in-memory store that only survives while the function stays warm; in production without Redis it answers "no notification" instead of risking duplicates.
+- Quotes are cached 90 s per symbol in the same store, so many users share one upstream request; when Yahoo/CoinGecko fail the card says the data is unavailable.
+- Settings explains what the card sends to the server (symbols, position sizes, alert rules, time zone; no account data).
 - `npm run widget` regenerates `public/widget/` from `scripts/build-widget.mjs` and validates it with `defineWidget()`.
 
 ## 0.1.7

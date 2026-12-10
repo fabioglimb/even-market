@@ -9,7 +9,7 @@
  */
 import { createNotificationQueue, type NotificationStore, type StoredNotification } from 'even-toolkit/widget/notify';
 import { RECIPIENT_HEADER, getQuotes, json, parseAlerts, price, signedPct, clock } from './_lib/market.js';
-import { kvGet, kvSet } from './_lib/kv.js';
+import { kvGet, kvIsPersistent, kvSet } from './_lib/kv.js';
 
 const QUEUE_TTL = 24 * 60 * 60;
 
@@ -60,7 +60,13 @@ async function checkRules(recipient: string): Promise<void> {
   await kvSet(firedKey, [...fired], 14 * 24 * 60 * 60);
 }
 
-export async function POST(request: Request): Promise<Response> {
+async function handlePost(request: Request): Promise<Response> {
+  // Without a persistent store, queue and "already fired" state would be lost
+  // between instances: duplicates or lost alerts. Stay silent in production.
+  if (!kvIsPersistent && process.env.VERCEL_ENV === 'production') {
+    return json({ notification: { available: false } });
+  }
+
   const headers: Record<string, string> = {};
   request.headers.forEach((v, k) => { headers[k] = v; });
   const body = await request.json().catch(() => ({}));
@@ -72,6 +78,10 @@ export async function POST(request: Request): Promise<Response> {
   return new Response(res.body, { status: res.status, headers: res.headers });
 }
 
-export function GET(): Response {
-  return json({ notification: { available: false } });
-}
+// Vercel Functions, Web handler form.
+export default {
+  async fetch(request: Request): Promise<Response> {
+    if (request.method === 'POST') return handlePost(request);
+    return json({ notification: { available: false } });
+  },
+};

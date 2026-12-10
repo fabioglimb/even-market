@@ -128,6 +128,12 @@ function SettingsScreen() {
         >
           <span className="text-[11px] tracking-[-0.11px] text-text-dim">Delayed</span>
         </SettingRow>
+        <SettingRow
+          label="What the card sends"
+          description="To build the Dashboard card and alert notifications, the Even Realities app sends your watchlist symbols, position sizes, active alert rules and time zone to the ER Market server. No name, email or account is sent. Alert rules are kept for up to 14 days to check them while the app is closed."
+        >
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">Privacy</span>
+        </SettingRow>
       </Card>
 
       {/* About */}

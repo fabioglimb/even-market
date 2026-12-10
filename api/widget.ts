@@ -23,7 +23,7 @@ function validTimeZone(tz: string | null): string | undefined {
   }
 }
 
-export async function GET(request: Request): Promise<Response> {
+async function handleGet(request: Request): Promise<Response> {
   const q = new URL(request.url).searchParams;
   const symbols = parseSymbols(q.get('symbols'));
   const positions = parsePositions(q.get('positions'));
@@ -52,6 +52,15 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const quotes = await getQuotes(quoteAssets.slice(0, 20));
+  if (Object.keys(quotes).length === 0) {
+    return json({
+      title: 'ER MARKET',
+      summary: 'Market data unavailable right now.',
+      rows: 'Market data unavailable right now.',
+      status: 'Retrying at the next refresh',
+      statusShort: 'Retrying at the next refresh',
+    });
+  }
 
   // Portfolio day change
   let value = 0;
@@ -110,3 +119,11 @@ export async function GET(request: Request): Promise<Response> {
     statusShort: statusLines.slice(0, 2).join('\n'),
   });
 }
+
+// Vercel Functions, Web handler form.
+export default {
+  async fetch(request: Request): Promise<Response> {
+    if (request.method !== 'GET' && request.method !== 'HEAD') return json({ error: 'method not allowed' }, 405);
+    return handleGet(request);
+  },
+};

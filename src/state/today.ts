@@ -153,11 +153,18 @@ export function formatSignedPercent(value: number): string {
   return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
 }
 
+/** Decimal notation without exponent (tiny crypto prices would print as 1e-7). */
+function plainNumber(n: number): string {
+  if (Math.abs(n) >= 1e-6 && Math.abs(n) < 1e21) return String(n);
+  return n.toFixed(12).replace(/0+$/, '').replace(/\.$/, '');
+}
+
 /** Compact alert rule, e.g. `NVDA>140` — used for the Dashboard widget config. */
 export function encodeAlertRules(alerts: PriceAlert[]): string {
   return alerts
     .filter((a) => !a.triggered)
     .slice(0, 20)
-    .map((a) => `${a.symbol}${a.condition === 'above' ? '>' : '<'}${a.targetPrice}`)
+    .filter((a) => Number.isFinite(a.targetPrice) && a.targetPrice > 0)
+    .map((a) => `${a.symbol}${a.condition === 'above' ? '>' : '<'}${plainNumber(a.targetPrice)}`)
     .join(',');
 }

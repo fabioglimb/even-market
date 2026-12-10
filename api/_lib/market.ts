@@ -1,3 +1,5 @@
+import { kvGet, kvSet } from './kv.js';
+
 /**
  * Shared server code for the ER Market Dashboard widget and notifications.
  * Runs on Vercel Functions (Node runtime, Web Request/Response handlers).
@@ -159,15 +161,36 @@ async function geckoQuotes(assets: Asset[]): Promise<Record<string, Quote>> {
   return out;
 }
 
+const QUOTE_CACHE_SECONDS = 90;
+
+/**
+ * Quotes for these assets. Each quote is cached for 90 s in the shared store,
+ * so many users polling the same symbols make one upstream request per symbol.
+ */
 export async function getQuotes(assets: Asset[]): Promise<Record<string, Quote>> {
-  const crypto = assets.filter((a) => a.geckoId);
-  const stocks = assets.filter((a) => !a.geckoId);
+  const out: Record<string, Quote> = {};
+  const missing: Asset[] = [];
+  await Promise.all(assets.map(async (a) => {
+    const cached = await kvGet<Quote>(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`).catch(() => null);
+    if (cached) out[a.symbol] = { ...cached, symbol: a.symbol };
+    else missing.push(a);
+  }));
+  if (missing.length === 0) return out;
+
+  const crypto = missing.filter((a) => a.geckoId);
+  const stocks = missing.filter((a) => !a.geckoId);
   const [cg, yf] = await Promise.all([
     geckoQuotes(crypto),
     Promise.all(stocks.map((a) => yahooQuote(a.symbol))),
   ]);
-  const out: Record<string, Quote> = { ...cg };
-  for (const q of yf) if (q) out[q.symbol] = q;
+  const fresh: Record<string, Quote> = { ...cg };
+  for (const q of yf) if (q) fresh[q.symbol] = q;
+  await Promise.all(missing.map(async (a) => {
+    const q = fresh[a.symbol];
+    if (!q) return;
+    out[a.symbol] = q;
+    await kvSet(`erm:q:${a.geckoId ? `cg:${a.geckoId}` : a.symbol}`, q, QUOTE_CACHE_SECONDS).catch(() => {});
+  }));
   return out;
 }
 
