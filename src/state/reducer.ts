@@ -1,3 +1,4 @@
+import { sortedWatchlist } from './selectors';
 import type { AppState, ChartResolution } from './types';
 import { initialState, makeGraphicId } from './types';
 import type { Action } from './actions';
@@ -177,8 +178,8 @@ export function reduce(state: AppState, action: Action): AppState {
         if (target) return withSeenAlertsOnEntry(state, target);
       }
       if (state.screen === 'watchlist') {
-        const graphics = state.settings.graphics;
-        const graphic = graphics[state.highlightedIndex];
+        // Same order as the glasses list (favorites first).
+        const graphic = sortedWatchlist(state)[state.highlightedIndex];
         if (graphic) {
           return {
             ...state,
@@ -503,7 +504,12 @@ export function reduce(state: AppState, action: Action): AppState {
 
     case 'TOGGLE_FAVORITE': {
       const isFav = state.favoriteSymbols.includes(action.symbol);
-      return { ...state, favoriteSymbols: isFav ? state.favoriteSymbols.filter((s) => s !== action.symbol) : [...state.favoriteSymbols, action.symbol] };
+      const favoriteSymbols = isFav ? state.favoriteSymbols.filter((s) => s !== action.symbol) : [...state.favoriteSymbols, action.symbol];
+      const next = { ...state, favoriteSymbols };
+      if (state.screen !== 'watchlist') return next;
+      // Keep the highlight on the same symbol after it moves in the list.
+      const index = sortedWatchlist(next).findIndex((g) => g.symbol === action.symbol);
+      return index >= 0 ? { ...next, highlightedIndex: index } : next;
     }
 
     case 'FAVORITES_LOADED':

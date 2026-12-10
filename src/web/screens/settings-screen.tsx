@@ -107,11 +107,40 @@ function SettingsScreen() {
         </SettingRow>
       </Card>
 
+      {/* Dashboard widget & notifications */}
+      <SectionLabel>Dashboard &amp; Alerts</SectionLabel>
+      <Card className="mb-4">
+        <SettingRow
+          label="Dashboard card"
+          description="Add ER Market to the glasses Dashboard from the Even Realities app (2.5 or later). It shows your portfolio change today, the biggest movers and when the US market closes, refreshed every 5 minutes."
+        >
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">Even app</span>
+        </SettingRow>
+        <SettingRow
+          label="Alert notifications"
+          description="Turn on notifications for ER Market in the Even Realities app to get your price alerts on the glasses even when the app is closed. They are checked every 2 minutes."
+        >
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">Even app</span>
+        </SettingRow>
+        <SettingRow
+          label="Data source"
+          description="Stocks, forex and commodities from Yahoo Finance, crypto from CoinGecko. Prices can be delayed by up to 15 minutes; each screen shows when they were last updated."
+        >
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">Delayed</span>
+        </SettingRow>
+        <SettingRow
+          label="What the card sends"
+          description="To build the Dashboard card and alert notifications, the Even Realities app sends your watchlist symbols, position sizes, active alert rules and time zone to the ER Market server. No name, email or account is sent. Watchlist and positions are used for the card and never stored. Only your alert rules and time zone are kept, under an anonymous hashed id, for up to 14 days after the last change, plus alerts waiting to be shown for up to 6 hours."
+        >
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">Privacy</span>
+        </SettingRow>
+      </Card>
+
       {/* About */}
       <SectionLabel>About</SectionLabel>
       <Card>
         <SettingRow label="ER Market" description="Stock, crypto, forex & commodity tracker for G2 smart glasses">
-          <span className="text-[11px] tracking-[-0.11px] text-text-dim">v0.1.3</span>
+          <span className="text-[11px] tracking-[-0.11px] text-text-dim">v0.4.0</span>
         </SettingRow>
       </Card>
     </>
