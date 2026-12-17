@@ -9,6 +9,7 @@ import { TickerInput } from '../components/shared/ticker-input';
 import { formatPercent, formatResolutionShort, displaySymbol } from '../../utils/format';
 import { useCurrency } from '../hooks/use-currency';
 import { t } from '../../utils/i18n';
+import { formatClock, getDataSourceLabel, getLastQuoteTime } from '../../state/today';
 import type { AssetType } from '../../state/types';
 import { parseWatchlistImportFile } from '../lib/import-market-file';
 import { exportWatchlistFile, type MarketExportFormat } from '../lib/export-market-file';
@@ -40,6 +41,9 @@ function WatchlistScreen({ importTrigger, exportTrigger }: { importTrigger?: num
   const currency = useCurrency();
   const filter = useSelector((s) => s.watchlistFilter);
   const favoriteSymbols = useSelector((s) => s.favoriteSymbols);
+  const portfolio = useSelector((s) => s.portfolio);
+  const dataSource = getDataSourceLabel({ settings, portfolio });
+  const lastUpdate = getLastQuoteTime(quotes);
   const [showImport, setShowImport] = useState(false);
   const [showExport, setShowExport] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -197,6 +201,10 @@ function WatchlistScreen({ importTrigger, exportTrigger }: { importTrigger?: num
           </div>
         )}
       </div>
+
+      <p className="mt-2 px-1 text-[11px] tracking-[-0.11px] text-text-dim">
+        {`${dataSource} · prices delayed up to 15 min · updated ${formatClock(lastUpdate)}`}
+      </p>
 
       <Dialog open={showImport} onClose={() => !importing && setShowImport(false)} title="Import Watchlist">
         <div className="flex flex-col gap-3">

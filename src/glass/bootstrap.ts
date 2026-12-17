@@ -1,4 +1,5 @@
 import { EvenHubBridge } from 'even-toolkit/bridge';
+import type { StackBlock } from 'even-toolkit/types';
 import type { PageMode } from 'even-toolkit/types';
 import { glassHeader, renderTextPageLines } from 'even-toolkit/types';
 import { notifyTextUpdate } from 'even-toolkit/gestures';
@@ -12,19 +13,22 @@ import type { DisplayData } from 'even-toolkit/types';
 import { createStore } from '../state/store';
 import type { AppState, GraphicEntry, ChartResolution, PriceAlert } from '../state/types';
 import { makeGraphicId } from '../state/types';
-import { getDisplayData } from '../state/selectors';
+import { getDisplayData, sortedWatchlist } from '../state/selectors';
+import { getMenuItemClick, getLongPress, type GlassMenuItem } from 'even-toolkit/menu';
 import { getLatestTriggeredAlert, getUnreadTriggeredAlertCount, isUnreadTriggeredAlert, sortAlertsForDisplay } from '../state/alert-utils';
 import { filterNewsItems } from '../state/news-utils';
 import { mapEvenHubEvent } from '../input/action-map';
 import { renderPortfolioLineChart } from './line-renderer';
 import { renderToCanvasDirect } from './canvas-renderer';
 import { fetchPortfolioHistory } from '../data/portfolio-history';
-import { formatPrice, formatPercent, formatVolume, formatResolutionShort, formatCandleTime } from '../utils/format';
+import { getUsMarketSession, formatDuration, getPortfolioDayPnl, getMovers, getLastQuoteTime, getDataSourceLabel, formatClock, formatSignedMoney, formatSignedPercent, formatMoney } from '../state/today';
+import { displaySymbol, formatPrice, formatPercent, formatVolume, formatResolutionShort, formatCandleTime } from '../utils/format';
 import { t, MARKET_LANGUAGES, getLanguageName } from '../utils/i18n';
 import type { MarketLanguage } from '../utils/i18n';
 import { Poller } from '../data/poller';
 import { fetchNewsArticleContent } from '../data/news';
 import { storageSet, storageGet } from '../data/bridge-storage';
+import { syncWidgetConfig } from '../data/widget-sync';
 
 type PageLayout = PageMode;
 
@@ -56,7 +60,7 @@ function renderDisplayData(data: DisplayData): string {
 
 function getDesiredLayout(state: AppState): PageLayout {
   if (state.screen === 'splash') return 'splash';
-  if (state.screen === 'home') return 'main' as PageLayout;
+  if (state.screen === 'home') return 'stack' as PageLayout;
   if (state.screen === 'stock-detail' || state.screen === 'portfolio-chart') return 'chart';
   if (state.screen === 'watchlist' || state.screen === 'overview') return 'columns';
   if (state.screen === 'portfolio') return 'split' as PageLayout;
@@ -90,7 +94,7 @@ async function ensureLayout(state: AppState): Promise<void> {
   if (desired === 'splash') return;
 
   if (state.screen === 'home') {
-    await hub.switchToMainLayout(buildHomeText(state));
+    await hub.showStackPage(buildHomeBlocks(state));
   } else if (desired === 'chart') {
     const chartText = state.screen === 'portfolio-chart' ? buildPortfolioChartText(state) : buildChartTopText(state);
     await hub.switchToChartLayout(chartText);
@@ -129,7 +133,7 @@ async function flushText(state: AppState): Promise<void> {
 
     let updatePromise: Promise<void>;
     if (state.screen === 'home') {
-      updatePromise = hub.updateMainText(buildHomeText(state));
+      updatePromise = hub.updateStackPage(buildHomeBlocks(state));
     } else if (hub.currentLayout === 'chart') {
       const chartText = state.screen === 'portfolio-chart' ? buildPortfolioChartText(state) : buildChartTopText(state);
       updatePromise = hub.updateChartText(chartText);
@@ -273,8 +277,8 @@ function centeredText(text: string, width: number): string {
   return `${' '.repeat(leftPad)}${trimmed}${' '.repeat(rightPad)}`;
 }
 
-function formatAlertToastTime(timestamp?: number): string {
-  if (!timestamp) return 'NOW';
+function formatAlertToastTime(timestamp: number | undefined, lang: MarketLanguage): string {
+  if (!timestamp) return t('glass.now', lang);
   const date = new Date(timestamp);
   const hh = String(date.getHours()).padStart(2, '0');
   const mm = String(date.getMinutes()).padStart(2, '0');
@@ -291,17 +295,17 @@ function buildAlertColumn(lines: string[]): string {
   ].join('\n');
 }
 
-function buildGlassAlertToastColumns(alert: PriceAlert): string[] {
+function buildGlassAlertToastColumns(alert: PriceAlert, lang: MarketLanguage): string[] {
   const symbol = truncate(alert.symbol.toUpperCase(), GLASS_ALERT_COL_WIDTH);
   const symbolHeader = truncate(`• [${symbol}]`, GLASS_ALERT_COL_WIDTH);
-  const direction = alert.condition === 'above' ? '▲ ABOVE' : '▼ UNDER';
+  const direction = alert.condition === 'above' ? `▲ ${t('glass.above', lang)}` : `▼ ${t('glass.under', lang)}`;
   const targetLine = `$${formatPrice(alert.targetPrice)}`;
-  const timeLine = formatAlertToastTime(alert.triggeredAt);
+  const timeLine = formatAlertToastTime(alert.triggeredAt, lang);
 
   const left = buildAlertColumn([
-    '• [PRICE]',
-    '• CLICK',
-    '  DISMISS',
+    `• [${t('watchlist.price', lang)}]`,
+    `• ${t('glass.toastClick', lang)}`,
+    `  ${t('glass.toastDismiss', lang)}`,
   ]);
 
   const middle = buildAlertColumn([
@@ -311,8 +315,8 @@ function buildGlassAlertToastColumns(alert: PriceAlert): string[] {
   ]);
 
   const right = buildAlertColumn([
-    '• [ TIME ]',
-    '• HIT AT',
+    `• [ ${t('glass.toastTime', lang)} ]`,
+    `• ${t('glass.hitAt', lang)}`,
     `  ${timeLine}`,
   ]);
 
@@ -328,28 +332,30 @@ function dismissGlassAlertToast(): void {
 function showTransientGlassAlertToast(alert: PriceAlert): void {
   if (!hub || !hub.pageReady || !alert.triggeredAt) return;
   glassAlertToastActive = true;
-  void hub.showColumnPage(buildGlassAlertToastColumns(alert));
+  void hub.showColumnPage(buildGlassAlertToastColumns(alert, store.getState().settings.language));
 }
 
 // Portfolio mode encoding: 0-99 = buttons, 100+ = scroll (offset = hi - 100)
 const PORTFOLIO_SCROLL_BASE = 100;
 
 function buildPortfolioText(state: AppState, _time: string): string {
+  const lang = state.settings.language;
+  const title = t('web.portfolio', lang);
   const holdings = state.portfolio;
   const hi = state.highlightedIndex;
   const isScrollMode = hi >= PORTFOLIO_SCROLL_BASE;
   const scrollOffset = isScrollMode ? hi - PORTFOLIO_SCROLL_BASE : 0;
   const buttonIdx = isScrollMode ? -1 : hi;
 
-  const buttons = ['Detail', 'Chart'];
-  const activeLabel = isScrollMode ? 'Detail' : null;
+  const buttons = [t('glass.detail', lang), t('settings.chart', lang)];
+  const activeLabel = isScrollMode ? buttons[0]! : null;
   const actionBar = buildActionBar(buttons, buttonIdx, activeLabel, false);
 
   if (holdings.length === 0) {
     return renderDisplayData(buildScrollableContent({
-      title: 'Portfolio',
+      title,
       actionBar,
-      contentLines: ['No holdings yet', '', 'Add holdings from web'],
+      contentLines: [t('glass.noHoldings', lang), '', t('glass.addHoldingsWeb', lang)],
       scrollPos: 0,
     }));
   }
@@ -365,11 +371,11 @@ function buildPortfolioText(state: AppState, _time: string): string {
   if (!isScrollMode) {
     // Detail view: show summary info
     const lines: Array<{ text: string; style: string; inverted: boolean }> = [
-      { text: `Portfolio  ${actionBar}`, style: 'normal', inverted: false },
+      { text: `${title}  ${actionBar}`, style: 'normal', inverted: false },
       { text: '', style: 'separator', inverted: false },
-      { text: `Total Value  $${formatPrice(totalValue)}`, style: 'normal', inverted: false },
-      { text: `P&L  ${totalPnl >= 0 ? '+' : ''}$${formatPrice(Math.abs(totalPnl))}  ${formatPercent(totalPnlPct)}`, style: 'meta', inverted: false },
-      { text: `Holdings  ${holdings.length}`, style: 'meta', inverted: false },
+      { text: `${t('glass.totalValue', lang)}  $${formatPrice(totalValue)}`, style: 'normal', inverted: false },
+      { text: `${t('glass.pnl', lang)}  ${totalPnl >= 0 ? '+' : ''}$${formatPrice(Math.abs(totalPnl))}  ${formatPercent(totalPnlPct)}`, style: 'meta', inverted: false },
+      { text: `${t('glass.holdings', lang)}  ${holdings.length}`, style: 'meta', inverted: false },
       { text: '', style: 'normal', inverted: false },
     ];
     // Show top holdings summary
@@ -398,7 +404,7 @@ function buildPortfolioText(state: AppState, _time: string): string {
 
   return renderDisplayData({
     lines: [
-      { text: `Portfolio  ${actionBar}`, style: 'normal', inverted: false },
+      { text: `${title}  ${actionBar}`, style: 'normal', inverted: false },
       { text: '', style: 'separator', inverted: false },
       ...list,
     ],
@@ -406,6 +412,7 @@ function buildPortfolioText(state: AppState, _time: string): string {
 }
 
 function buildPortfolioSplit(state: AppState): { header: string; panes: string[] } {
+  const lang = state.settings.language;
   const holdings = state.portfolio;
   const totalValue = holdings.reduce((sum, h) => {
     const q = state.quotes[h.symbol];
@@ -421,19 +428,19 @@ function buildPortfolioSplit(state: AppState): { header: string; panes: string[]
   const scrollOffset = isScrollMode ? hi - SCROLL_BASE : 0;
   const buttonIdx = isScrollMode ? -1 : hi;
 
-  const buttons = ['Detail', 'Chart'];
-  const activeLabel = isScrollMode ? 'Detail' : null;
+  const buttons = [t('glass.detail', lang), t('settings.chart', lang)];
+  const activeLabel = isScrollMode ? buttons[0]! : null;
   const actionBar = buildActionBar(buttons, buttonIdx, activeLabel, false);
 
-  const header = renderTextPageLines(glassHeader('Portfolio', actionBar));
+  const header = renderTextPageLines(glassHeader(t('web.portfolio', lang), actionBar));
 
   if (holdings.length === 0) {
-    return { header, panes: ['No holdings yet', 'Add from web', ''] };
+    return { header, panes: [t('glass.noHoldings', lang), t('glass.addFromWeb', lang), ''] };
   }
 
   if (!isScrollMode) {
     // Button mode: summary view
-    const col1: string[] = ['● Total Value', `● P&L`, `● Holdings`, ''];
+    const col1: string[] = [`● ${t('glass.totalValue', lang)}`, `● ${t('glass.pnl', lang)}`, `● ${t('glass.holdings', lang)}`, ''];
     const col2: string[] = [`$${formatPrice(totalValue)}`, `${totalPnl >= 0 ? '+' : ''}$${formatPrice(Math.abs(totalPnl))}`, `${holdings.length}`, ''];
     const col3: string[] = ['', `${formatPercent(totalPnlPct)}`, '', ''];
 
@@ -486,15 +493,16 @@ function buildPortfolioSplit(state: AppState): { header: string; panes: string[]
 }
 
 function buildHoldingDetailSplit(state: AppState): { header: string; panes: string[] } {
+  const lang = state.settings.language;
   const holding = state.selectedHoldingId
     ? state.portfolio.find((item) => item.id === state.selectedHoldingId) ?? null
     : null;
 
   const header = renderTextPageLines(glassHeader(
-    holding ? `${holding.symbol}  ${holding.assetType.toUpperCase()}` : 'Holding',
+    holding ? `${holding.symbol}  ${holding.assetType.toUpperCase()}` : t('web.holding', lang),
   ));
 
-  if (!holding) return { header, panes: ['No holding selected', '', ''] };
+  if (!holding) return { header, panes: [t('glass.noHolding', lang), '', ''] };
 
   const quote = state.quotes[holding.symbol];
   const currentPrice = quote?.price ?? holding.avgCost;
@@ -503,13 +511,7 @@ function buildHoldingDetailSplit(state: AppState): { header: string; panes: stri
   const pnl = marketValue - costBasis;
   const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
 
-  const col1 = [
-    '● Price',
-    '● Qty',
-    '● Avg Cost',
-    '● Value',
-    '● P&L',
-  ];
+  const col1 = ['price', 'qty', 'avgCost', 'value', 'pnl'].map((k) => `● ${t(`glass.${k}`, lang)}`);
 
   const col2 = [
     `$${formatPrice(currentPrice)}`,
@@ -528,7 +530,7 @@ function buildHoldingDetailSplit(state: AppState): { header: string; panes: stri
   ];
 
   if (quote) {
-    col1.push('', '▼ Low', '▲ High', '● Vol');
+    col1.push('', `▼ ${t('glass.low', lang)}`, `▲ ${t('glass.high', lang)}`, `● ${t('glass.vol', lang)}`);
     col2.push('', `$${formatPrice(quote.low)}`, `$${formatPrice(quote.high)}`, `${formatVolume(quote.volume)}`);
     col3.push('', '', '', '');
   }
@@ -537,12 +539,14 @@ function buildHoldingDetailSplit(state: AppState): { header: string; panes: stri
 }
 
 function buildAlertsText(state: AppState, time: string): string {
+  const lang = state.settings.language;
+  const title = t('web.alerts', lang);
   const alerts = sortAlertsForDisplay(state.alerts);
   if (alerts.length === 0) {
     return renderDisplayData(buildScrollableContent({
-      title: 'Alerts',
+      title,
       actionBar: time,
-      contentLines: ['No alerts', '', 'Create alerts from web'],
+      contentLines: [t('glass.noAlerts', lang), '', t('glass.createAlertsWeb', lang)],
       scrollPos: 0,
     }));
   }
@@ -552,11 +556,11 @@ function buildAlertsText(state: AppState, time: string): string {
     maxVisible: DEFAULT_CONTENT_SLOTS,
     formatter: (alert) => {
       const condition = alert.condition === 'above' ? '>' : '<';
-      const status = isUnreadTriggeredAlert(alert) ? ' new' : alert.triggered ? ' hit' : '';
+      const status = isUnreadTriggeredAlert(alert) ? ` ${t('glass.alertNew', lang)}` : alert.triggered ? ` ${t('glass.alertHit', lang)}` : '';
       return truncate(`${alert.symbol} ${condition} $${formatPrice(alert.targetPrice)}${status}`, 54);
     },
   });
-  return renderDisplayData({ lines: [{ text: `Alerts  ${time}`, style: 'normal', inverted: false }, { text: '', style: 'separator', inverted: false }, ...list] });
+  return renderDisplayData({ lines: [{ text: `${title}  ${time}`, style: 'normal', inverted: false }, { text: '', style: 'separator', inverted: false }, ...list] });
 }
 
 function buildOverviewText(state: AppState, time: string): string {
@@ -571,19 +575,21 @@ function buildOverviewText(state: AppState, time: string): string {
   const best = [...activeQuotes].sort((a, b) => b.changePercent - a.changePercent)[0];
   const worst = [...activeQuotes].sort((a, b) => a.changePercent - b.changePercent)[0];
 
+  const lang = state.settings.language;
+  const row = (key: string, value: string) => `${padR(t(key, lang), 10)}${value}`;
   const contentLines = [
-    `Watchlist ${state.settings.graphics.length}`,
-    `Gainers   ${gainers}`,
-    `Losers    ${losers}`,
-    `Flat      ${unchanged}`,
-    `Volume    ${formatVolume(totalVolume)}`,
-    `Holdings  ${state.portfolio.length}`,
+    row('home.watchlist', `${state.settings.graphics.length}`),
+    row('glass.gainers', `${gainers}`),
+    row('glass.losers', `${losers}`),
+    row('glass.flat', `${unchanged}`),
+    row('glass.volume', formatVolume(totalVolume)),
+    row('glass.holdings', `${state.portfolio.length}`),
     '',
-    best ? `Best      ${best.symbol} ${formatPercent(best.changePercent)}` : 'Best      --',
-    worst ? `Worst     ${worst.symbol} ${formatPercent(worst.changePercent)}` : 'Worst     --',
+    row('glass.best', best ? `${best.symbol} ${formatPercent(best.changePercent)}` : '--'),
+    row('glass.worst', worst ? `${worst.symbol} ${formatPercent(worst.changePercent)}` : '--'),
   ];
   return renderDisplayData(buildScrollableContent({
-    title: 'Overview',
+    title: t('web.overview', lang),
     actionBar: time,
     contentLines,
     scrollPos: state.highlightedIndex,
@@ -606,14 +612,9 @@ function buildOverviewColumns(state: AppState): { labels: string; values: string
     return sum + (q ? q.price * h.quantity : h.avgCost * h.quantity);
   }, 0);
 
-  const labels = [
-    '● Watchlist',
-    '● Gainers',
-    '● Losers',
-    '● Flat',
-    '● Volume',
-    '● Holdings',
-  ].join('\n');
+  const lang = state.settings.language;
+  const labels = ['home.watchlist', 'glass.gainers', 'glass.losers', 'glass.flat', 'glass.volume', 'glass.holdings']
+    .map((key) => `● ${t(key, lang)}`).join('\n');
 
   const values = [
     `${state.settings.graphics.length}`,
@@ -625,13 +626,13 @@ function buildOverviewColumns(state: AppState): { labels: string; values: string
   ].join('\n');
 
   const detail = [
-    '◆ Best',
+    `◆ ${t('glass.best', lang)}`,
     best ? `${best.symbol} ${formatPercent(best.changePercent)}` : '--',
     '',
-    '◆ Worst',
+    `◆ ${t('glass.worst', lang)}`,
     worst ? `${worst.symbol} ${formatPercent(worst.changePercent)}` : '--',
     '',
-    '■ Portfolio',
+    `■ ${t('web.portfolio', lang)}`,
     state.portfolio.length > 0 ? `$${formatPrice(portfolioValue)}` : '--',
   ].join('\n');
 
@@ -639,12 +640,14 @@ function buildOverviewColumns(state: AppState): { labels: string; values: string
 }
 
 function buildNewsText(state: AppState, time: string): string {
+  const lang = state.settings.language;
+  const title = t('web.news', lang);
   const items = filterNewsItems(state.news, state.newsFilter);
   if (items.length === 0) {
     return renderDisplayData(buildScrollableContent({
-      title: 'News',
+      title,
       actionBar: time,
-      contentLines: state.news.length === 0 ? ['Loading news...'] : ['No news for this filter'],
+      contentLines: [t(state.news.length === 0 ? 'glass.loadingNews' : 'glass.noNewsFilter', lang)],
       scrollPos: 0,
     }));
   }
@@ -653,27 +656,28 @@ function buildNewsText(state: AppState, time: string): string {
     highlightedIndex: Math.min(state.highlightedIndex, items.length - 1),
     maxVisible: DEFAULT_CONTENT_SLOTS,
     formatter: (item) => {
-      const meta = item.category === 'crypto' ? 'Crypto' : item.category === 'stocks' ? 'Market' : 'News';
+      const meta = t(item.category === 'crypto' ? 'glass.crypto' : item.category === 'stocks' ? 'web.marketSection' : 'web.news', lang);
       return truncate(`[${meta}] ${item.title}`, 54);
     },
   });
-  return renderDisplayData({ lines: [{ text: `News  ${time}`, style: 'normal', inverted: false }, { text: '', style: 'separator', inverted: false }, ...list] });
+  return renderDisplayData({ lines: [{ text: `${title}  ${time}`, style: 'normal', inverted: false }, { text: '', style: 'separator', inverted: false }, ...list] });
 }
 
 function buildNewsDetailText(state: AppState, time: string): string {
+  const lang = state.settings.language;
   const item = state.selectedNewsId
     ? state.news.find((news) => news.id === state.selectedNewsId) ?? null
     : null;
   if (!item) {
     return renderDisplayData(buildScrollableContent({
-      title: 'Article',
+      title: t('web.article', lang),
       actionBar: time,
-      contentLines: ['No article selected'],
+      contentLines: [t('glass.noArticle', lang)],
       scrollPos: 0,
     }));
   }
   const articleBody = state.selectedNewsLoading
-    ? 'Loading article...'
+    ? t('glass.loadingArticle', lang)
     : (state.selectedNewsContent ?? item.description ?? item.url);
   const contentLines = [
     `${item.source} · ${item.publishedAt}`,
@@ -693,10 +697,11 @@ function buildNewsDetailText(state: AppState, time: string): string {
 }
 
 function buildWatchlistText(state: AppState, time: string): string {
-  const lines: string[] = [`Watchlist${' '.repeat(18)}${time}`, '\u2500'.repeat(28)];
+  const lang = state.settings.language;
+  const lines: string[] = [`${padR(t('home.watchlist', lang), 27)}${time}`, '\u2500'.repeat(28)];
   const items = state.settings.graphics;
   if (items.length === 0) {
-    lines.push('No symbols added');
+    lines.push(t('glass.noSymbols', lang));
     return lines.join('\n');
   }
 
@@ -708,16 +713,63 @@ function buildWatchlistText(state: AppState, time: string): string {
   for (let i = winStart; i < winEnd; i++) {
     const graphic = items[i]!;
     const quote = state.quotes[graphic.symbol];
-    const value = quote ? `$${formatPrice(quote.price)} ${formatPercent(quote.changePercent)}` : 'Loading';
+    const value = quote ? `$${formatPrice(quote.price)} ${formatPercent(quote.changePercent)}` : t('chart.loading', lang);
     lines.push(`${i === hi ? '\u25B6 ' : '  '}${truncateText(`${graphic.symbol} ${formatResolutionShort(graphic.resolution)} ${value}`, 28)}`);
   }
   if (winEnd < items.length) lines.push('  \u25BC');
   return lines.join('\n');
 }
 
-const MARKET_HEADER = [
-  '◆  E R   M A R K E T  ◆',
-];
+function buildTodayLines(state: AppState): string[] {
+  const lang = state.settings.language;
+  const now = new Date();
+  const time = formatClock(now.getTime());
+  const session = getUsMarketSession(now);
+  const sessionText = t(session.open ? 'glass.usOpen' : 'glass.usClosed', lang).replace('{time}', formatDuration(session.minutes));
+  const portfolioLabel = t('web.portfolio', lang);
+  const lines: string[] = [truncate(`${t('glass.today', lang)}  ${time}   ${sessionText}`, 54)];
+
+  if (state.portfolio.length > 0) {
+    const pnl = getPortfolioDayPnl(state.portfolio, state.quotes);
+    lines.push(pnl.counted > 0
+      ? truncate(`${portfolioLabel} ${formatMoney(pnl.value)}   ${formatSignedMoney(pnl.change)}  ${formatSignedPercent(pnl.percent)} ${t('glass.todayWord', lang)}`, 54)
+      : `${portfolioLabel}  ${t('glass.loadingQuotes', lang)}`);
+  } else {
+    lines.push(truncate(`${portfolioLabel}  ${t('glass.addFromPhone', lang)}`, 54));
+  }
+
+  const { best, worst } = getMovers(state);
+  const unread = getUnreadTriggeredAlertCount(state.alerts);
+  const active = state.alerts.filter((a) => !a.triggered).length;
+  const parts: string[] = [];
+  if (best) parts.push(`\u25B2 ${displaySymbol(best.symbol)} ${formatSignedPercent(best.changePercent)}`);
+  if (worst) parts.push(`\u25BC ${displaySymbol(worst.symbol)} ${formatSignedPercent(worst.changePercent)}`);
+  if (unread > 0) parts.push(`\u2605 ${t('glass.alertsHit', lang).replace('{n}', `${unread}`)}`);
+  else if (active > 0) parts.push(t('glass.alertsSet', lang).replace('{n}', `${active}`));
+  lines.push(truncate(parts.join('   ') || t('glass.waitingQuotes', lang), 54));
+
+  const updated = getLastQuoteTime(state.quotes);
+  const updatedText = updated ? t('glass.updated', lang).replace('{time}', formatClock(updated)) : t('chart.loading', lang);
+  lines.push(truncate(`${getDataSourceLabel(state).replace(' Finance', '')} · ${t('glass.delay', lang)} · ${updatedText}`, 54));
+  return lines;
+}
+
+/**
+ * Home as stacked blocks so each part has its own text brightness
+ * (SDK 0.0.14+; older Even apps show everything at full brightness):
+ * clock/session dimmed, portfolio and movers bright, data source dimmed,
+ * menu bright.
+ */
+function buildHomeBlocks(state: AppState): StackBlock[] {
+  const [today = '', portfolio = '', movers = '', source = ''] = buildTodayLines(state);
+  const [separator = '', ...menu] = buildHomeText(state).split('\n').slice(4);
+  return [
+    { text: today, height: 31, brightness: 2 },
+    { text: `${portfolio}\n${movers}`, height: 58, brightness: 4 },
+    { text: `${source}\n${separator}`, height: 58, brightness: 1 },
+    { text: menu.join('\n'), brightness: 4 },
+  ];
+}
 
 function buildHomeText(state: AppState): string {
   const lang = state.settings.language;
@@ -725,30 +777,25 @@ function buildHomeText(state: AppState): string {
   const unreadAlerts = getUnreadTriggeredAlertCount(state.alerts);
   const items = [
     t('home.watchlist', lang),
-    'Portfolio',
-    'Overview',
-    unreadAlerts > 0 ? `Alerts (${unreadAlerts})` : 'Alerts',
-    'News',
+    t('web.portfolio', lang),
+    t('web.overview', lang),
+    unreadAlerts > 0 ? `${t('web.alerts', lang)} (${unreadAlerts})` : t('web.alerts', lang),
+    t('web.news', lang),
     t('home.settings', lang),
   ];
-
-  const artLines = MARKET_HEADER.map((row) => ({
-    text: row,
-    style: 'normal' as const,
-    inverted: false,
-  }));
-  const sep = { text: '', style: 'separator' as const, inverted: false };
 
   const menuLines = buildScrollableList({
     items,
     highlightedIndex: hi,
-    maxVisible: 6,
+    maxVisible: 5,
     formatter: (label) => truncate(label, 54),
   });
 
-  return renderDisplayData({
-    lines: [...artLines, sep, ...menuLines],
-  });
+  return [
+    ...buildTodayLines(state),
+    `  ${'\u2500'.repeat(27)}`,
+    renderDisplayData({ lines: menuLines }),
+  ].join('\n');
 }
 
 /** Build 3 column strings for the watchlist (symbol, price, percent). */
@@ -757,7 +804,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
   const hi = state.highlightedIndex;
   const favSet = new Set(state.favoriteSymbols);
-  const sortedGraphics = [...state.settings.graphics].sort((a, b) => (favSet.has(a.symbol) ? 0 : 1) - (favSet.has(b.symbol) ? 0 : 1));
+  const sortedGraphics = sortedWatchlist(state);
   const totalItems = sortedGraphics.length;
 
   const MAX_VISIBLE = 7;
@@ -785,7 +832,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   priceLines.push(t('watchlist.price', lang));
   priceLines.push(''); // up arrow row
   for (let i = winStart; i < winEnd; i++) {
-    const g = state.settings.graphics[i]!;
+    const g = sortedGraphics[i]!;
     const q = state.quotes[g.symbol];
     priceLines.push(q ? formatPrice(q.price) : '---.--');
   }
@@ -797,7 +844,7 @@ function buildWatchlistColumns(state: AppState): { sym: string; price: string; p
   pctLines.push(t('watchlist.change', lang));
   pctLines.push(''); // up arrow row
   for (let i = winStart; i < winEnd; i++) {
-    const g = state.settings.graphics[i]!;
+    const g = sortedGraphics[i]!;
     const q = state.quotes[g.symbol];
     pctLines.push(q ? formatPercent(q.changePercent) : '--.--');
   }
@@ -892,21 +939,21 @@ function buildPortfolioChartText(state: AppState): string {
   const periodBar = buildActionBar(periods, periodIdx, state.portfolioChartPeriod, false);
 
   const lines: string[] = [];
-  lines.push(`Portfolio $${formatPrice(totalValue)}  ${periodBar}`);
+  lines.push(`${t('web.portfolio', lang)} $${formatPrice(totalValue)}  ${periodBar}`);
   lines.push('\u2500'.repeat(28));
 
   if (state.portfolioChartLoading) {
-    lines.push('Loading chart...');
+    lines.push(t('glass.loadingChart', lang));
   } else if (state.portfolioChartData.length > 0) {
     const first = state.portfolioChartData[0]!.value;
     const last = state.portfolioChartData[state.portfolioChartData.length - 1]!.value;
     const change = last - first;
     const changePct = first > 0 ? (change / first) * 100 : 0;
-    lines.push(`Period: ${change >= 0 ? '+' : ''}$${formatPrice(Math.abs(change))} ${formatPercent(changePct)}`);
-    lines.push(`Total P&L: ${totalPnl >= 0 ? '+' : ''}$${formatPrice(Math.abs(totalPnl))}`);
+    lines.push(`${t('glass.period', lang)}: ${change >= 0 ? '+' : ''}$${formatPrice(Math.abs(change))} ${formatPercent(changePct)}`);
+    lines.push(`${t('glass.totalPnl', lang)}: ${totalPnl >= 0 ? '+' : ''}$${formatPrice(Math.abs(totalPnl))}`);
   } else {
-    lines.push('No chart data');
-    lines.push(`P&L: ${totalPnl >= 0 ? '+' : ''}${formatPrice(totalPnl)}`);
+    lines.push(t('glass.noChartData', lang));
+    lines.push(`${t('glass.pnl', lang)}: ${totalPnl >= 0 ? '+' : ''}${formatPrice(totalPnl)}`);
   }
 
   return lines.join('\n');
@@ -1030,6 +1077,15 @@ function handleSideEffects(state: AppState, prev: AppState): void {
     storageSet('even-market-settings', state.settings);
   }
 
+  if (
+    state.settings !== prev.settings
+    || state.portfolio !== prev.portfolio
+    || state.alerts !== prev.alerts
+    || state.favoriteSymbols !== prev.favoriteSymbols
+  ) {
+    syncWidgetConfig(state);
+  }
+
   if (state.portfolio !== prev.portfolio) {
     storageSet('even-market:portfolio', state.portfolio);
   }
@@ -1066,7 +1122,7 @@ function handleSideEffects(state: AppState, prev: AppState): void {
         }
       });
     } else {
-      store.dispatch({ type: 'NEWS_ARTICLE_LOADED', newsId: currentId, content: 'Could not load article.' });
+      store.dispatch({ type: 'NEWS_ARTICLE_LOADED', newsId: currentId, content: t('glass.articleFailed', state.settings.language) });
     }
   }
 
@@ -1123,6 +1179,53 @@ export function getStore(): ReturnType<typeof createStore> {
   return store;
 }
 
+// ── Contextual menu (tap + long press, SDK 0.0.14+) and long press ──
+
+const MENU_REFRESH = 1;
+const MENU_STAR = 4;
+
+// The sidebar sections, offered in every menu (ids 10+).
+const SECTIONS: { id: number; key: string; screen: AppState['screen'] }[] = [
+  { id: 10, key: 'glass.todayTitle', screen: 'home' },
+  { id: 11, key: 'home.watchlist', screen: 'watchlist' },
+  { id: 12, key: 'web.overview', screen: 'overview' },
+  { id: 13, key: 'web.portfolio', screen: 'portfolio' },
+  { id: 14, key: 'web.alerts', screen: 'alerts' },
+  { id: 15, key: 'web.news', screen: 'news' },
+  { id: 16, key: 'home.settings', screen: 'settings' },
+];
+
+/** Same items while on a screen, so moving the highlight never rebuilds the page. */
+function menuFor(state: AppState): GlassMenuItem[] {
+  const lang = state.settings.language;
+  const items: GlassMenuItem[] = [{ id: MENU_REFRESH, label: t('glass.refreshNow', lang) }];
+  if (state.screen === 'watchlist') items.push({ id: MENU_STAR, label: t('glass.star', lang) });
+  for (const s of SECTIONS) if (s.screen !== state.screen) items.push({ id: s.id, label: t(s.key, lang) });
+  return items;
+}
+
+function toggleHighlightedFavorite(state: AppState): void {
+  if (state.screen !== 'watchlist') return;
+  const graphic = sortedWatchlist(state)[state.highlightedIndex];
+  if (graphic) store.dispatch({ type: 'TOGGLE_FAVORITE', symbol: graphic.symbol });
+}
+
+function handleMenuItem(id: number): void {
+  const state = store.getState();
+  switch (id) {
+    case MENU_REFRESH: void poller.pollQuotes(); break;
+    case MENU_STAR: toggleHighlightedFavorite(state); break;
+    default: {
+      const section = SECTIONS.find((s) => s.id === id);
+      if (section) store.dispatch({ type: 'NAVIGATE', screen: section.screen });
+    }
+  }
+}
+
+/** The menu gesture is tap then long press: ignore a long press right after a tap. */
+let lastTapAt = 0;
+const MENU_GESTURE_MS = 700;
+
 export function getPoller(): Poller {
   return poller;
 }
@@ -1137,9 +1240,22 @@ export async function initGlassesRenderer(): Promise<void> {
     hub = sdkHub;
     store.dispatch({ type: 'CONNECTION_STATUS', status: 'connected' });
 
-    await hub.showMainPage(buildHomeText(store.getState()));
+    await hub.setMenu(menuFor(store.getState()));
+    await hub.showStackPage(buildHomeBlocks(store.getState()));
 
     hub.onEvent((event) => {
+      const menuId = getMenuItemClick(event);
+      if (menuId != null) {
+        handleMenuItem(menuId);
+        return;
+      }
+      const press = getLongPress(event);
+      if (press) {
+        // Long press on the watchlist stars/unstars the highlighted symbol
+        // (also in the menu as "Star / unstar").
+        if (press.phase === 'start' && Date.now() - lastTapAt > MENU_GESTURE_MS) toggleHighlightedFavorite(store.getState());
+        return;
+      }
       if (glassAlertToastActive) {
         const action = mapEvenHubEvent(event, store.getState());
         if (action?.type === 'SELECT_HIGHLIGHTED') dismissGlassAlertToast();
@@ -1151,6 +1267,8 @@ export async function initGlassesRenderer(): Promise<void> {
         void hub?.rawBridge?.shutDownPageContainer?.(1);
         return;
       }
+      // Only a real tap opens the menu-gesture window (system events don't).
+      if (action?.type === 'SELECT_HIGHLIGHTED') lastTapAt = Date.now();
       if (action) store.dispatch(action);
     });
 
@@ -1160,12 +1278,14 @@ export async function initGlassesRenderer(): Promise<void> {
   }).catch(() => { });
 
   store.subscribe((state, prev) => {
+    if (hub && (state.screen !== prev.screen || state.settings.language !== prev.settings.language)) void hub.setMenu(menuFor(state));
     if (shouldUpdateDisplay(state, prev)) {
       flushDisplay(state);
     }
     handleSideEffects(state, prev);
   });
 
+  syncWidgetConfig(store.getState());
   poller.start();
   activateKeepAlive();
 }

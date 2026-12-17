@@ -167,3 +167,10 @@ function getSettingsDisplay(state: AppState): DisplayData {
 
   return { lines };
 }
+
+
+/** Watchlist order on the glasses: favorites first, then the rest, each in settings order. */
+export function sortedWatchlist(state: Pick<AppState, 'settings' | 'favoriteSymbols'>): AppState['settings']['graphics'] {
+  const fav = new Set(state.favoriteSymbols);
+  return [...state.settings.graphics].sort((a, b) => (fav.has(a.symbol) ? 0 : 1) - (fav.has(b.symbol) ? 0 : 1));
+}
