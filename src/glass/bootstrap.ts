@@ -1180,18 +1180,24 @@ export function getStore(): ReturnType<typeof createStore> {
 // ── Contextual menu (tap + long press, SDK 0.0.14+) and long press ──
 
 const MENU_REFRESH = 1;
-const MENU_PORTFOLIO = 2;
-const MENU_ALERTS = 3;
 const MENU_STAR = 4;
-const MENU_WATCHLIST = 5;
+
+// The sidebar sections, offered in every menu (ids 10+).
+const SECTIONS: { id: number; label: string; screen: AppState['screen'] }[] = [
+  { id: 10, label: 'Today', screen: 'home' },
+  { id: 11, label: 'Watchlist', screen: 'watchlist' },
+  { id: 12, label: 'Overview', screen: 'overview' },
+  { id: 13, label: 'Portfolio', screen: 'portfolio' },
+  { id: 14, label: 'Alerts', screen: 'alerts' },
+  { id: 15, label: 'News', screen: 'news' },
+  { id: 16, label: 'Settings', screen: 'settings' },
+];
 
 /** Same items while on a screen, so moving the highlight never rebuilds the page. */
 function menuFor(state: AppState): GlassMenuItem[] {
   const items: GlassMenuItem[] = [{ id: MENU_REFRESH, label: 'Refresh now' }];
   if (state.screen === 'watchlist') items.push({ id: MENU_STAR, label: 'Star / unstar' });
-  if (state.screen !== 'watchlist') items.push({ id: MENU_WATCHLIST, label: 'Watchlist' });
-  if (state.screen !== 'portfolio') items.push({ id: MENU_PORTFOLIO, label: 'Portfolio' });
-  if (state.screen !== 'alerts') items.push({ id: MENU_ALERTS, label: 'Alerts' });
+  for (const s of SECTIONS) if (s.screen !== state.screen) items.push({ id: s.id, label: s.label });
   return items;
 }
 
@@ -1206,9 +1212,10 @@ function handleMenuItem(id: number): void {
   switch (id) {
     case MENU_REFRESH: void poller.pollQuotes(); break;
     case MENU_STAR: toggleHighlightedFavorite(state); break;
-    case MENU_WATCHLIST: store.dispatch({ type: 'NAVIGATE', screen: 'watchlist' }); break;
-    case MENU_PORTFOLIO: store.dispatch({ type: 'NAVIGATE', screen: 'portfolio' }); break;
-    case MENU_ALERTS: store.dispatch({ type: 'NAVIGATE', screen: 'alerts' }); break;
+    default: {
+      const section = SECTIONS.find((s) => s.id === id);
+      if (section) store.dispatch({ type: 'NAVIGATE', screen: section.screen });
+    }
   }
 }
 
