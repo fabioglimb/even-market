@@ -197,6 +197,236 @@ const translations: Record<string, Record<MarketLanguage, string>> = {
     en: 'Could not load chart data.', it: 'Impossibile caricare i dati del grafico.', es: 'No se pudieron cargar los datos del grafico.', fr: 'Impossible de charger les donnees du graphique.', de: 'Diagrammdaten konnten nicht geladen werden.',
     pt: 'Nao foi possivel carregar os dados do grafico.', ja: 'チャートデータを読み込めませんでした。', zh: '无法加载图表数据。', ko: '차트 데이터를 불러올 수 없습니다.', ru: 'Не удалось загрузить данные графика.',
   },
+
+  // Glasses
+  'glass.detail': {
+    en: 'Detail', it: 'Dettagli', es: 'Detalle', fr: 'Detail', de: 'Details',
+    pt: 'Detalhe', ja: '詳細', zh: '详情', ko: '상세', ru: 'Детали',
+  },
+  'glass.noHoldings': {
+    en: 'No holdings yet', it: 'Nessuna posizione', es: 'Sin posiciones', fr: 'Aucune position', de: 'Keine Positionen',
+    pt: 'Sem posicoes', ja: '保有なし', zh: '暂无持仓', ko: '보유 없음', ru: 'Нет позиций',
+  },
+  'glass.addHoldingsWeb': {
+    en: 'Add holdings from web', it: 'Aggiungi posizioni dal web', es: 'Agrega posiciones desde la web', fr: 'Ajoutez des positions sur le web', de: 'Positionen im Web hinzufugen',
+    pt: 'Adicione posicoes pela web', ja: 'Webで保有を追加', zh: '请在网页添加持仓', ko: '웹에서 보유 추가', ru: 'Добавьте позиции в веб',
+  },
+  'glass.addFromWeb': {
+    en: 'Add from web', it: 'Aggiungi dal web', es: 'Agrega en la web', fr: 'Ajout sur le web', de: 'Im Web hinzufugen',
+    pt: 'Adicione pela web', ja: 'Webで追加', zh: '网页添加', ko: '웹에서 추가', ru: 'Добавьте в веб',
+  },
+  'glass.totalValue': {
+    en: 'Total Value', it: 'Valore totale', es: 'Valor total', fr: 'Valeur totale', de: 'Gesamtwert',
+    pt: 'Valor total', ja: '評価総額', zh: '总价值', ko: '총 가치', ru: 'Общая стоимость',
+  },
+  'glass.pnl': {
+    en: 'P&L', it: 'P&L', es: 'G/P', fr: 'P&L', de: 'G&V',
+    pt: 'L/P', ja: '損益', zh: '盈亏', ko: '손익', ru: 'П/У',
+  },
+  'glass.totalPnl': {
+    en: 'Total P&L', it: 'P&L totale', es: 'G/P total', fr: 'P&L total', de: 'G&V gesamt',
+    pt: 'L/P total', ja: '総損益', zh: '总盈亏', ko: '총 손익', ru: 'Итого П/У',
+  },
+  'glass.period': {
+    en: 'Period', it: 'Periodo', es: 'Periodo', fr: 'Periode', de: 'Zeitraum',
+    pt: 'Periodo', ja: '期間', zh: '区间', ko: '기간', ru: 'Период',
+  },
+  'glass.holdings': {
+    en: 'Holdings', it: 'Posizioni', es: 'Posiciones', fr: 'Positions', de: 'Positionen',
+    pt: 'Posicoes', ja: '保有数', zh: '持仓', ko: '보유', ru: 'Позиции',
+  },
+  'glass.gainers': {
+    en: 'Gainers', it: 'Rialzo', es: 'Alzas', fr: 'Hausses', de: 'Gewinner',
+    pt: 'Altas', ja: '上昇', zh: '上涨', ko: '상승', ru: 'Рост',
+  },
+  'glass.losers': {
+    en: 'Losers', it: 'Ribasso', es: 'Bajas', fr: 'Baisses', de: 'Verlierer',
+    pt: 'Baixas', ja: '下落', zh: '下跌', ko: '하락', ru: 'Падение',
+  },
+  'glass.flat': {
+    en: 'Flat', it: 'Invariati', es: 'Estables', fr: 'Stables', de: 'Neutral',
+    pt: 'Estaveis', ja: '変わらず', zh: '平盘', ko: '보합', ru: 'Без изм.',
+  },
+  'glass.volume': {
+    en: 'Volume', it: 'Volume', es: 'Volumen', fr: 'Volume', de: 'Volumen',
+    pt: 'Volume', ja: '出来高', zh: '成交量', ko: '거래량', ru: 'Объем',
+  },
+  'glass.best': {
+    en: 'Best', it: 'Migliore', es: 'Mejor', fr: 'Meilleur', de: 'Bester',
+    pt: 'Melhor', ja: '最高', zh: '最佳', ko: '최고', ru: 'Лучший',
+  },
+  'glass.worst': {
+    en: 'Worst', it: 'Peggiore', es: 'Peor', fr: 'Pire', de: 'Schwachster',
+    pt: 'Pior', ja: '最低', zh: '最差', ko: '최저', ru: 'Худший',
+  },
+  'glass.price': {
+    en: 'Price', it: 'Prezzo', es: 'Precio', fr: 'Prix', de: 'Preis',
+    pt: 'Preco', ja: '価格', zh: '价格', ko: '가격', ru: 'Цена',
+  },
+  'glass.qty': {
+    en: 'Qty', it: 'Qta', es: 'Cant.', fr: 'Qte', de: 'Menge',
+    pt: 'Qtd', ja: '数量', zh: '数量', ko: '수량', ru: 'Кол-во',
+  },
+  'glass.avgCost': {
+    en: 'Avg Cost', it: 'Costo medio', es: 'Costo medio', fr: 'Cout moyen', de: 'Einstand',
+    pt: 'Custo medio', ja: '平均取得', zh: '平均成本', ko: '평균 단가', ru: 'Ср. цена',
+  },
+  'glass.value': {
+    en: 'Value', it: 'Valore', es: 'Valor', fr: 'Valeur', de: 'Wert',
+    pt: 'Valor', ja: '評価額', zh: '市值', ko: '가치', ru: 'Стоимость',
+  },
+  'glass.low': {
+    en: 'Low', it: 'Min', es: 'Min', fr: 'Bas', de: 'Tief',
+    pt: 'Min', ja: '安値', zh: '最低', ko: '저가', ru: 'Мин',
+  },
+  'glass.high': {
+    en: 'High', it: 'Max', es: 'Max', fr: 'Haut', de: 'Hoch',
+    pt: 'Max', ja: '高値', zh: '最高', ko: '고가', ru: 'Макс',
+  },
+  'glass.vol': {
+    en: 'Vol', it: 'Vol', es: 'Vol', fr: 'Vol', de: 'Vol',
+    pt: 'Vol', ja: '出来高', zh: '量', ko: '거래량', ru: 'Объем',
+  },
+  'glass.noHolding': {
+    en: 'No holding selected', it: 'Nessuna posizione scelta', es: 'Ninguna posicion', fr: 'Aucune position choisie', de: 'Keine Position gewahlt',
+    pt: 'Nenhuma posicao', ja: '保有が未選択', zh: '未选择持仓', ko: '선택된 보유 없음', ru: 'Позиция не выбрана',
+  },
+  'glass.noAlerts': {
+    en: 'No alerts', it: 'Nessun avviso', es: 'Sin alertas', fr: 'Aucune alerte', de: 'Keine Warnungen',
+    pt: 'Sem alertas', ja: 'アラートなし', zh: '暂无提醒', ko: '알림 없음', ru: 'Нет оповещений',
+  },
+  'glass.createAlertsWeb': {
+    en: 'Create alerts from web', it: 'Crea avvisi dal web', es: 'Crea alertas desde la web', fr: 'Creez des alertes sur le web', de: 'Warnungen im Web erstellen',
+    pt: 'Crie alertas pela web', ja: 'Webでアラートを作成', zh: '请在网页创建提醒', ko: '웹에서 알림 만들기', ru: 'Создайте оповещения в веб',
+  },
+  'glass.alertNew': {
+    en: 'new', it: 'nuovo', es: 'nueva', fr: 'nouvelle', de: 'neu',
+    pt: 'novo', ja: '新着', zh: '新', ko: '새 알림', ru: 'новое',
+  },
+  'glass.alertHit': {
+    en: 'hit', it: 'scattato', es: 'activada', fr: 'atteinte', de: 'ausgelost',
+    pt: 'disparado', ja: '到達', zh: '已触发', ko: '도달', ru: 'сработало',
+  },
+  'glass.loadingNews': {
+    en: 'Loading news...', it: 'Caricamento notizie...', es: 'Cargando noticias...', fr: 'Chargement des actualites...', de: 'Nachrichten laden...',
+    pt: 'Carregando noticias...', ja: 'ニュース読み込み中...', zh: '新闻加载中...', ko: '뉴스 로딩...', ru: 'Загрузка новостей...',
+  },
+  'glass.noNewsFilter': {
+    en: 'No news for this filter', it: 'Nessuna notizia per questo filtro', es: 'Sin noticias para este filtro', fr: 'Aucune actualite pour ce filtre', de: 'Keine Nachrichten fur diesen Filter',
+    pt: 'Sem noticias para este filtro', ja: 'このフィルタのニュースなし', zh: '此筛选无新闻', ko: '이 필터에 뉴스 없음', ru: 'Нет новостей по фильтру',
+  },
+  'glass.crypto': {
+    en: 'Crypto', it: 'Crypto', es: 'Cripto', fr: 'Crypto', de: 'Krypto',
+    pt: 'Cripto', ja: '暗号資産', zh: '加密', ko: '암호화폐', ru: 'Крипто',
+  },
+  'glass.noArticle': {
+    en: 'No article selected', it: 'Nessun articolo scelto', es: 'Ningun articulo', fr: 'Aucun article choisi', de: 'Kein Artikel gewahlt',
+    pt: 'Nenhum artigo', ja: '記事が未選択', zh: '未选择文章', ko: '선택된 기사 없음', ru: 'Статья не выбрана',
+  },
+  'glass.loadingArticle': {
+    en: 'Loading article...', it: 'Caricamento articolo...', es: 'Cargando articulo...', fr: 'Chargement de l\'article...', de: 'Artikel laden...',
+    pt: 'Carregando artigo...', ja: '記事読み込み中...', zh: '文章加载中...', ko: '기사 로딩...', ru: 'Загрузка статьи...',
+  },
+  'glass.articleFailed': {
+    en: 'Could not load article.', it: 'Impossibile caricare l\'articolo.', es: 'No se pudo cargar el articulo.', fr: 'Impossible de charger l\'article.', de: 'Artikel konnte nicht geladen werden.',
+    pt: 'Nao foi possivel carregar o artigo.', ja: '記事を読み込めませんでした。', zh: '无法加载文章。', ko: '기사를 불러올 수 없습니다.', ru: 'Не удалось загрузить статью.',
+  },
+  'glass.noSymbols': {
+    en: 'No symbols added', it: 'Nessun simbolo', es: 'Sin simbolos', fr: 'Aucun symbole', de: 'Keine Symbole',
+    pt: 'Sem simbolos', ja: '銘柄なし', zh: '暂无代码', ko: '종목 없음', ru: 'Нет символов',
+  },
+  'glass.today': {
+    en: 'TODAY', it: 'OGGI', es: 'HOY', fr: 'AUJOURD\'HUI', de: 'HEUTE',
+    pt: 'HOJE', ja: '今日', zh: '今天', ko: '오늘', ru: 'СЕГОДНЯ',
+  },
+  'glass.todayTitle': {
+    en: 'Today', it: 'Oggi', es: 'Hoy', fr: 'Aujourd\'hui', de: 'Heute',
+    pt: 'Hoje', ja: '今日', zh: '今天', ko: '오늘', ru: 'Сегодня',
+  },
+  'glass.todayWord': {
+    en: 'today', it: 'oggi', es: 'hoy', fr: 'auj.', de: 'heute',
+    pt: 'hoje', ja: '今日', zh: '今日', ko: '오늘', ru: 'сегодня',
+  },
+  'glass.usOpen': {
+    en: 'US open · closes in {time}', it: 'USA aperta · chiude tra {time}', es: 'EE.UU. abierto · cierra en {time}', fr: 'US ouvert · ferme dans {time}', de: 'US offen · schliesst in {time}',
+    pt: 'EUA aberto · fecha em {time}', ja: '米国 取引中 · 終了まで {time}', zh: '美股开盘 · {time} 后收盘', ko: '미국 장중 · {time} 후 마감', ru: 'США открыт · закрытие через {time}',
+  },
+  'glass.usClosed': {
+    en: 'US closed · opens in {time}', it: 'USA chiusa · apre tra {time}', es: 'EE.UU. cerrado · abre en {time}', fr: 'US ferme · ouvre dans {time}', de: 'US zu · offnet in {time}',
+    pt: 'EUA fechado · abre em {time}', ja: '米国 休場 · 開始まで {time}', zh: '美股休市 · {time} 后开盘', ko: '미국 휴장 · {time} 후 개장', ru: 'США закрыт · откроется через {time}',
+  },
+  'glass.loadingQuotes': {
+    en: 'loading quotes...', it: 'caricamento quotazioni...', es: 'cargando cotizaciones...', fr: 'chargement des cours...', de: 'Kurse laden...',
+    pt: 'carregando cotacoes...', ja: '相場読み込み中...', zh: '行情加载中...', ko: '시세 로딩...', ru: 'загрузка котировок...',
+  },
+  'glass.addFromPhone': {
+    en: 'add positions from the phone', it: 'aggiungi posizioni dal telefono', es: 'agrega posiciones desde el movil', fr: 'ajoutez des positions sur le tel.', de: 'Positionen am Handy hinzufugen',
+    pt: 'adicione posicoes pelo celular', ja: 'スマホで保有を追加', zh: '请在手机添加持仓', ko: '휴대폰에서 보유 추가', ru: 'добавьте позиции с телефона',
+  },
+  'glass.alertsHit': {
+    en: '{n} alert hit', it: 'avvisi scattati: {n}', es: 'alertas activadas: {n}', fr: 'alertes atteintes: {n}', de: 'Warnungen ausgelost: {n}',
+    pt: 'alertas disparados: {n}', ja: '到達アラート {n}', zh: '{n} 个提醒已触发', ko: '도달 알림 {n}', ru: 'сработало: {n}',
+  },
+  'glass.alertsSet': {
+    en: '{n} alerts set', it: 'avvisi attivi: {n}', es: 'alertas activas: {n}', fr: 'alertes actives: {n}', de: 'aktive Warnungen: {n}',
+    pt: 'alertas ativos: {n}', ja: '設定中アラート {n}', zh: '{n} 个提醒已设置', ko: '설정된 알림 {n}', ru: 'оповещений: {n}',
+  },
+  'glass.waitingQuotes': {
+    en: 'Waiting for quotes...', it: 'In attesa delle quotazioni...', es: 'Esperando cotizaciones...', fr: 'En attente des cours...', de: 'Warte auf Kurse...',
+    pt: 'Aguardando cotacoes...', ja: '相場を待機中...', zh: '等待行情...', ko: '시세 대기 중...', ru: 'Ожидание котировок...',
+  },
+  'glass.delay': {
+    en: 'up to 15 min delay', it: 'ritardo fino a 15 min', es: 'retraso hasta 15 min', fr: 'retard jusqu\'a 15 min', de: 'bis 15 Min. verzogert',
+    pt: 'atraso ate 15 min', ja: '最大15分遅延', zh: '最多延迟15分钟', ko: '최대 15분 지연', ru: 'задержка до 15 мин',
+  },
+  'glass.updated': {
+    en: 'updated {time}', it: 'agg. {time}', es: 'act. {time}', fr: 'maj {time}', de: 'akt. {time}',
+    pt: 'atual. {time}', ja: '更新 {time}', zh: '更新于 {time}', ko: '{time} 업데이트', ru: 'обн. {time}',
+  },
+  'glass.loadingChart': {
+    en: 'Loading chart...', it: 'Caricamento grafico...', es: 'Cargando grafico...', fr: 'Chargement du graphique...', de: 'Diagramm laden...',
+    pt: 'Carregando grafico...', ja: 'チャート読み込み中...', zh: '图表加载中...', ko: '차트 로딩...', ru: 'Загрузка графика...',
+  },
+  'glass.noChartData': {
+    en: 'No chart data', it: 'Nessun dato grafico', es: 'Sin datos del grafico', fr: 'Pas de donnees', de: 'Keine Diagrammdaten',
+    pt: 'Sem dados do grafico', ja: 'チャートデータなし', zh: '无图表数据', ko: '차트 데이터 없음', ru: 'Нет данных графика',
+  },
+  'glass.toastClick': {
+    en: 'CLICK', it: 'CLICCA', es: 'PULSA', fr: 'CLIQUER', de: 'KLICKEN',
+    pt: 'TOQUE', ja: 'タップで', zh: '点击', ko: '탭하여', ru: 'НАЖМИТЕ',
+  },
+  'glass.toastDismiss': {
+    en: 'DISMISS', it: 'CHIUDI', es: 'CERRAR', fr: 'FERMER', de: 'SCHLIESSEN',
+    pt: 'FECHAR', ja: '閉じる', zh: '关闭', ko: '닫기', ru: 'ЗАКРЫТЬ',
+  },
+  'glass.above': {
+    en: 'ABOVE', it: 'SOPRA', es: 'ARRIBA', fr: 'DESSUS', de: 'UBER',
+    pt: 'ACIMA', ja: '以上', zh: '高于', ko: '이상', ru: 'ВЫШЕ',
+  },
+  'glass.under': {
+    en: 'UNDER', it: 'SOTTO', es: 'ABAJO', fr: 'DESSOUS', de: 'UNTER',
+    pt: 'ABAIXO', ja: '以下', zh: '低于', ko: '이하', ru: 'НИЖЕ',
+  },
+  'glass.toastTime': {
+    en: 'TIME', it: 'ORA', es: 'HORA', fr: 'HEURE', de: 'ZEIT',
+    pt: 'HORA', ja: '時刻', zh: '时间', ko: '시간', ru: 'ВРЕМЯ',
+  },
+  'glass.hitAt': {
+    en: 'HIT AT', it: 'ALLE', es: 'A LAS', fr: 'A', de: 'UM',
+    pt: 'AS', ja: '到達', zh: '触发于', ko: '도달', ru: 'В',
+  },
+  'glass.now': {
+    en: 'NOW', it: 'ORA', es: 'AHORA', fr: 'MAINT.', de: 'JETZT',
+    pt: 'AGORA', ja: '今', zh: '现在', ko: '지금', ru: 'СЕЙЧАС',
+  },
+  'glass.refreshNow': {
+    en: 'Refresh now', it: 'Aggiorna ora', es: 'Actualizar ahora', fr: 'Actualiser', de: 'Jetzt aktualisieren',
+    pt: 'Atualizar agora', ja: '今すぐ更新', zh: '立即刷新', ko: '지금 새로고침', ru: 'Обновить сейчас',
+  },
+  'glass.star': {
+    en: 'Star / unstar', it: 'Preferito on/off', es: 'Favorito on/off', fr: 'Favori on/off', de: 'Favorit an/aus',
+    pt: 'Favorito on/off', ja: 'お気に入り切替', zh: '收藏/取消收藏', ko: '즐겨찾기 전환', ru: 'В избранное',
+  },
 }
 
 export function t(key: string, lang: MarketLanguage): string {
