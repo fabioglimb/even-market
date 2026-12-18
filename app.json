@@ -2,7 +2,7 @@
   "package_id": "com.evenmarket.g2",
   "edition": "202601",
   "name": "ER Market",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "min_sdk_version": "0.0.16",
   "min_app_version": "2.2.10",
   "entrypoint": "index.html",
