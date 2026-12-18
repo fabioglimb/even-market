@@ -3,7 +3,7 @@ import type { ChartType, DisplayCurrency } from '../../state/types';
 import { useSettings } from '../hooks/use-settings';
 import { useConnection } from '../hooks/use-connection';
 import { useDispatch } from '../hooks/use-store';
-import { Card, Select, SegmentedControl, Toggle, StatusDot } from 'even-toolkit/web';
+import { Button, Card, Select, SegmentedControl, Toggle, StatusDot } from 'even-toolkit/web';
 import { t, MARKET_LANGUAGES } from '../../utils/i18n';
 import type { MarketLanguage } from '../../utils/i18n';
 
@@ -28,7 +28,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
   );
 }
 
-function SettingsScreen() {
+function SettingsScreen({ onOpenPrivacy }: { onOpenPrivacy?: () => void }) {
   const dispatch = useDispatch();
   const settings = useSettings();
   const connectionStatus = useConnection();
@@ -141,6 +141,11 @@ function SettingsScreen() {
       <Card>
         <SettingRow label="ER Market" description="Stock, crypto, forex & commodity tracker for G2 smart glasses">
           <span className="text-[11px] tracking-[-0.11px] text-text-dim">v0.4.0</span>
+        </SettingRow>
+        <SettingRow label="Privacy" description="How ER Market handles your data">
+          <Button size="sm" variant="secondary" onClick={onOpenPrivacy}>
+            Open
+          </Button>
         </SettingRow>
       </Card>
     </>

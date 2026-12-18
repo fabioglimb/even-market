@@ -8,6 +8,7 @@ import { WatchlistScreen } from './screens/watchlist-screen';
 import { ChartScreen } from './screens/chart-screen';
 import { SettingsScreen } from './screens/settings-screen';
 import { HowItWorksScreen } from './screens/how-it-works-screen';
+import { PrivacyScreen } from './screens/privacy-screen';
 import { PortfolioScreen } from './screens/portfolio-screen';
 import { HoldingDetailScreen } from './screens/holding-detail-screen';
 import { HoldingFormScreen } from './screens/holding-form-screen';
@@ -18,7 +19,7 @@ import { getLatestTriggeredAlert, getUnreadTriggeredAlertCount } from '../state/
 import { formatPrice, formatPercent } from '../utils/format';
 import { t } from '../utils/i18n';
 
-type WebScreen = Screen | 'how-it-works' | 'news-detail';
+type WebScreen = Screen | 'how-it-works' | 'news-detail' | 'privacy';
 
 const iconProps = { width: 18, height: 18, className: 'text-current' };
 
@@ -33,6 +34,7 @@ function getScreenTitle(screen: WebScreen, lang: import('../utils/i18n').MarketL
     case 'stock-detail': return t('web.stock', lang);
     case 'settings': return t('web.settings', lang);
     case 'how-it-works': return t('web.howItWorks', lang);
+    case 'privacy': return 'Privacy';
     case 'portfolio': return t('web.portfolio', lang);
     case 'holding-detail': return t('web.holding', lang);
     case 'holding-form': return t('web.addHolding', lang);
@@ -50,6 +52,7 @@ function getBackScreen(screen: WebScreen): Screen {
     case 'holding-detail': return 'portfolio';
     case 'holding-form': return 'portfolio';
     case 'how-it-works': return 'watchlist';
+    case 'privacy': return 'settings';
     case 'news-detail': return 'news';
     default: return 'watchlist';
   }
@@ -336,9 +339,11 @@ function renderScreen(
     case 'stock-detail':
       return <ChartScreen />;
     case 'settings':
-      return <SettingsScreen />;
+      return <SettingsScreen onOpenPrivacy={() => onScreenChange?.('privacy')} />;
     case 'how-it-works':
       return <HowItWorksScreen />;
+    case 'privacy':
+      return <PrivacyScreen />;
     case 'portfolio':
     case 'portfolio-chart':
       return <PortfolioScreen addTrigger={portfolioAddTrigger} importTrigger={portfolioImportTrigger} exportTrigger={portfolioExportTrigger} />;
