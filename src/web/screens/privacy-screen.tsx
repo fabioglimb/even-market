@@ -5,7 +5,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     "title": "Who is responsible",
     "body": [
-      "ER Market is an independent app made by F3TCH (Fabio Galimberti). It is not made by Even Realities. For any privacy question or request, write to CONTACT_EMAIL_TODO."
+      "ER Market is an independent app made by F3TCH (Fabio Galimberti). It is not made by Even Realities. For any privacy question or request, write to f3tch.glimb@gmail.com."
     ]
   },
   {
@@ -59,7 +59,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
   {
     "title": "Your rights",
     "body": [
-      "You can ask to access, correct or delete your data, or object to its processing, by writing to CONTACT_EMAIL_TODO. You can delete everything stored on your phone by uninstalling the app. You can also complain to your data protection authority; in Italy this is the Garante per la protezione dei dati personali."
+      "You can ask to access, correct or delete your data, or object to its processing, by writing to f3tch.glimb@gmail.com. You can delete everything stored on your phone by uninstalling the app. You can also complain to your data protection authority; in Italy this is the Garante per la protezione dei dati personali."
     ]
   },
   {
